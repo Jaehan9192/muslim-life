@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Muslim Life — 나의 무슬림 라이프</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2317604c%22/><text x=%2250%25%22 y=%2256%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2238%22>🌙</text></svg>" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#144034" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-frame" class="app-frame">
+    <!-- Ambient Scene Stage -->
+    <main id="scene-stage" class="scene-stage" data-scene="courtyard" data-lighting="maghrib">
+      <img id="scene-bg" class="scene-bg" src="assets/scene-courtyard.jpg" alt="Muslim Life Scene" />
+      <div id="lighting-overlay" class="lighting-overlay" aria-hidden="true"></div>
+      <div id="lantern-glow" class="lantern-glow" aria-hidden="true"></div>
+      <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
+
+      <!-- Top Ornate HUD -->
+      <header class="top-hud">
+        <button id="hud-avatar-btn" class="hud-avatar-btn" type="button" aria-label="Profile">
+          <img id="hud-avatar-img" src="assets/avatar-wardrobe-f-cream.jpg" alt="Avatar" />
+          <span class="hud-avatar-pip" aria-hidden="true">✏️</span>
+        </button>
+
+        <div class="hud-resources">
+          <div class="res-pill res-gold" title="Gold">
+            <span class="res-icon">🪙</span>
+            <span id="val-gold" class="res-val">240</span>
+          </div>
+          <div class="res-pill res-barakah" title="Barakah">
+            <span class="res-icon">🌿</span>
+            <span id="val-barakah" class="res-val">120</span>
+          </div>
+          <div class="res-pill res-energy" title="Energy">
+            <span class="res-icon">🏮</span>
+            <span id="val-energy" class="res-val">85</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-quests" class="hud-icon-btn" type="button" aria-label="Daily Quests">
+            <span>📜</span>
+            <span id="quest-badge" class="badge-dot">3</span>
+          </button>
+          <button id="btn-sfx" class="hud-icon-btn" type="button" aria-label="Sound Effects">
+            <span id="sfx-icon">🔇</span>
+          </button>
+          <button id="btn-settings" class="hud-icon-btn" type="button" aria-label="Settings">
+            <span>⚙️</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Compact 30-Day Ramadan & Player Name Strip -->
+      <div class="season-strip">
+        <button id="btn-day-badge" class="day-badge-btn" type="button" aria-label="Ramadan Day Progress">
+          <span class="day-crescent">🌙</span>
+          <span id="day-badge-text" class="day-badge-text">1일차 / 30일 · 라마단</span>
+          <span class="day-mini-track"><span id="day-mini-fill" class="day-mini-fill" style="width:3.3%"></span></span>
+        </button>
+        <button id="btn-profile-chip" class="profile-chip-btn" type="button">
+          <span id="hud-player-name">아미나</span>
+        </button>
+      </div>
+
+      <!-- Compact 5-Prayer Ribbon -->
+      <nav id="prayer-ribbon" class="prayer-ribbon" aria-label="5 Daily Prayers"></nav>
+
+      <!-- Scene-Specific Interactive Layer -->
+      <div id="scene-interactive" class="scene-interactive"></div>
+
+      <!-- Floating Feedback Toast -->
+      <div id="toast-box" class="toast-box" role="status" aria-live="polite"></div>
+
+      <!-- Bottom Warm Cream & Emerald Navigation Dock -->
+      <nav id="bottom-dock" class="bottom-dock" aria-label="Scenes">
+        <button class="dock-btn active" data-scene="courtyard" type="button">
+          <span class="dock-icon">🏡</span>
+          <span class="dock-label" data-i18n="nav.courtyard">안뜰</span>
+        </button>
+        <button class="dock-btn" data-scene="family" type="button">
+          <span class="dock-icon">🍽️</span>
+          <span class="dock-label" data-i18n="nav.family">가족</span>
+        </button>
+        <button class="dock-btn" data-scene="home" type="button">
+          <span class="dock-icon">🛋️</span>
+          <span class="dock-label" data-i18n="nav.home">집 꾸미기</span>
+        </button>
+        <button class="dock-btn" data-scene="wardrobe" type="button">
+          <span class="dock-icon">👘</span>
+          <span class="dock-label" data-i18n="nav.wardrobe">옷장</span>
+        </button>
+        <button class="dock-btn" data-scene="celebration" type="button">
+          <span class="dock-icon">🏮</span>
+          <span class="dock-label" data-i18n="nav.celebration">축하</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Reusable Modal / Bottom Sheet Overlay -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <div id="modal-sheet" class="modal-sheet" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title"></h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="i18n.js"></script>
+  <script src="i18n-v3.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
