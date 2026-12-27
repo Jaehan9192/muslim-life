@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0e1b33" />
-  <title>Muslim Life — Aladdin Oasis 2.5D</title>
+  <meta name="theme-color" content="#0d2e2d" />
+  <title>Muslim Life — Istanbul &amp; Marrakech Boutique 2.5D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>🕌</text></svg>" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
@@ -13,13 +14,14 @@
   <div class="world-stage">
     <canvas id="worldCanvas"></canvas>
 
-    <!-- Compact Top Aladdin Jewel-Box HUD -->
+    <!-- Refined Top Boutique Villa HUD -->
     <header class="hud-top">
       <div class="hud-cluster hud-identity">
         <span class="hud-badge-gold" id="hudName">자이드</span>
         <span class="hud-pill" id="hudAge">17세</span>
         <span class="hud-pill" id="hudDay">🌙 라마단 1일차</span>
-        <button class="hud-pill prayer-btn" id="btnPrayerToggle" type="button">🌆 마그립</button>
+        <button class="hud-pill prayer-btn" id="btnPrayerToggle" type="button">🌤️ 아스르</button>
+        <button class="hud-pill map-btn" id="btnWorldMap" type="button">🗺️ <span id="lblWorldMap">도시 지도</span></button>
       </div>
 
       <div class="hud-cluster hud-stats">
@@ -35,9 +37,24 @@
     </header>
 
     <!-- Floating Walk Hint -->
-    <div class="walk-hint" id="walkHint">화면을 터치해 자유롭게 걸어보세요</div>
+    <div class="walk-hint" id="walkHint">화살표 버튼(또는 방향키)으로 이동하세요</div>
 
-    <!-- Bottom Zone Action Bar + 6-Zone Dock -->
+    <!-- Bottom-Left Ergonomic 4-Way Arrow D-Pad + Contextual Interact Button -->
+    <div class="controls-dock" id="controlsDock">
+      <div class="dpad-controls" id="dpad-controls" role="group" aria-label="Walk Controls">
+        <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Walk Up">▲</button>
+        <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Walk Left">◀</button>
+        <div class="dpad-center" aria-hidden="true">✦</div>
+        <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Walk Right">▶</button>
+        <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Walk Down">▼</button>
+      </div>
+      <button class="interact-btn hidden" id="btnInteract" type="button">
+        <span id="interactIcon">✨</span>
+        <span id="interactLabel">대화 / 교감</span>
+      </button>
+    </div>
+
+    <!-- Bottom Zone Action Bar + 10-Zone Scrollable City Dock -->
     <footer class="hud-bottom">
       <div class="zone-actions" id="zoneActions"></div>
       <nav class="zone-nav" id="zoneNav"></nav>
@@ -48,9 +65,9 @@
   <section class="title-screen" id="titleScreen">
     <div class="title-backdrop"></div>
     <div class="title-card">
-      <div class="title-crest">🌙 ✨ 🕌 ✨ 🌙</div>
+      <div class="title-crest">🌿 ✦ 🕌 ✦ 🌿</div>
       <h1 class="title-main" id="titleMain">무슬림 라이프</h1>
-      <div class="title-sub" id="titleSub">알라딘 오아시스 2.5D 에디션</div>
+      <div class="title-sub" id="titleSub">이스탄불 &amp; 마라케시 부티크 에디션</div>
       <p class="title-tagline" id="titleTagline"></p>
       <div class="title-buttons">
         <button class="btn-gold" id="btnStartNew" type="button">새 여정 시작하기</button>
@@ -60,7 +77,7 @@
     </div>
   </section>
 
-  <!-- Ornate Jewel-Box Modal -->
+  <!-- Refined Boutique Modal -->
   <div class="modal-overlay hidden" id="gameModal">
     <div class="modal-card" id="modalCard">
       <div class="modal-header">
