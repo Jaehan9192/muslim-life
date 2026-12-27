@@ -1,176 +1,200 @@
-// Muslim Life v5 — Aladdin / Agrabah Edition Game Data
+// Muslim Life v6 — Istanbul & Marrakech Boutique Villa 10-Zone World Data (Strict Halal)
 
 export const PRAYER_TIMES = [
-  {
-    id: "fajr",
-    icon: "🌅",
-    skyTint: "rgba(92, 68, 138, 0.28)",
-    warmTint: "rgba(255, 178, 152, 0.16)",
-    lanternGlow: 0.72,
-    stars: 0.45,
-    moon: 0.5,
-    sunbeams: 0.12,
-    brightness: 0.92
-  },
-  {
-    id: "dhuhr",
-    icon: "☀️",
-    skyTint: "rgba(255, 240, 195, 0.06)",
-    warmTint: "rgba(255, 224, 150, 0.10)",
-    lanternGlow: 0.35,
-    stars: 0.0,
-    moon: 0.0,
-    sunbeams: 0.45,
-    brightness: 1.05
-  },
-  {
-    id: "asr",
-    icon: "🌤️",
-    skyTint: "rgba(255, 184, 92, 0.14)",
-    warmTint: "rgba(242, 162, 74, 0.14)",
-    lanternGlow: 0.58,
-    stars: 0.0,
-    moon: 0.0,
-    sunbeams: 0.35,
-    brightness: 1.0
-  },
-  {
-    id: "maghrib",
-    icon: "🌆",
-    skyTint: "rgba(116, 48, 132, 0.30)",
-    warmTint: "rgba(255, 146, 68, 0.22)",
-    lanternGlow: 0.95,
-    stars: 0.35,
-    moon: 0.65,
-    sunbeams: 0.15,
-    brightness: 0.94
-  },
-  {
-    id: "isha",
-    icon: "🌙",
-    skyTint: "rgba(14, 24, 68, 0.50)",
-    warmTint: "rgba(56, 36, 108, 0.20)",
-    lanternGlow: 1.25,
-    stars: 0.95,
-    moon: 1.0,
-    sunbeams: 0.0,
-    brightness: 0.78
-  }
+  { id: "fajr", icon: "🌅", skyTint: "rgba(38, 64, 118, 0.24)", warmTint: "rgba(218, 146, 122, 0.14)", sunbeams: 0.15, stars: 0.35, moon: 0.4, lanternGlow: 0.52 },
+  { id: "dhuhr", icon: "☀️", skyTint: "rgba(255, 248, 232, 0.04)", warmTint: "rgba(255, 236, 198, 0.05)", sunbeams: 0.85, stars: 0, moon: 0, lanternGlow: 0.14 },
+  { id: "asr", icon: "🌤️", skyTint: "rgba(235, 178, 96, 0.08)", warmTint: "rgba(244, 192, 112, 0.10)", sunbeams: 0.72, stars: 0, moon: 0, lanternGlow: 0.30 },
+  { id: "maghrib", icon: "🌆", skyTint: "rgba(116, 52, 92, 0.24)", warmTint: "rgba(226, 122, 84, 0.18)", sunbeams: 0.12, stars: 0.38, moon: 0.65, lanternGlow: 0.78 },
+  { id: "isha", icon: "🌙", skyTint: "rgba(12, 24, 52, 0.46)", warmTint: "rgba(24, 44, 84, 0.28)", sunbeams: 0, stars: 0.92, moon: 0.95, lanternGlow: 1.0 }
 ];
 
 export const ZONES = {
   courtyard: {
     id: "courtyard",
-    icon: "🕌",
-    bg: "assets/zone_courtyard.jpg",
-    walkBounds: { minX: 0.09, maxX: 0.91, minY: 0.66, maxY: 0.92 },
-    spawn: { x: 0.32, y: 0.84 },
-    lanterns: [
-      { x: 0.074, y: 0.39, r: 0.10 },
-      { x: 0.948, y: 0.39, r: 0.10 }
-    ],
-    waterZones: [
-      { x: 0.56, y: 0.71, rx: 0.14, ry: 0.045 }
-    ],
-    particles: "fireflies",
+    icon: "🏡",
+    district: "villa",
+    bg: "./assets/zone_courtyard.jpg",
+    walkBounds: { minX: 0.12, maxX: 0.88, minY: 0.67, maxY: 0.92 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.80, 1.06],
+    lanterns: [{ x: 0.17, y: 0.30, r: 0.09 }, { x: 0.83, y: 0.30, r: 0.09 }, { x: 0.50, y: 0.26, r: 0.08 }],
+    waterZones: [{ x: 0.50, y: 0.62, rx: 0.12, ry: 0.04 }],
+    particles: "golden_motes",
+    hasCat: true,
     npcs: [
-      { id: "elder", x: 0.24, y: 0.74, gender: "male", heritage: "arab", outfit: "scholar_cloak", action: "elder_blessing", badge: "✨" }
-    ],
-    hasCat: true
+      { id: "elder", x: 0.22, y: 0.76, gender: "male", heritage: "turkish", outfit: "scholar_cloak", action: "elder_blessing", badge: "✨" }
+    ]
   },
   home: {
     id: "home",
-    icon: "🏡",
-    bg: "assets/zone_home.jpg",
-    walkBounds: { minX: 0.16, maxX: 0.86, minY: 0.68, maxY: 0.92 },
-    spawn: { x: 0.48, y: 0.84 },
-    lanterns: [
-      { x: 0.138, y: 0.25, r: 0.11 },
-      { x: 0.742, y: 0.23, r: 0.10 }
-    ],
+    icon: "🛋️",
+    district: "villa",
+    bg: "./assets/zone_home.jpg",
+    walkBounds: { minX: 0.16, maxX: 0.84, minY: 0.70, maxY: 0.91 },
+    spawn: { x: 0.46, y: 0.84 },
+    scaleRange: [0.84, 1.06],
+    lanterns: [{ x: 0.35, y: 0.24, r: 0.08 }, { x: 0.76, y: 0.28, r: 0.08 }],
     waterZones: [],
     particles: "steam_home",
-    npcs: [],
-    hasCat: true
+    hasDecor: true,
+    hasCat: true,
+    npcs: []
+  },
+  cafe: {
+    id: "cafe",
+    icon: "☕",
+    district: "coast",
+    bg: "./assets/zone_cafe.jpg",
+    walkBounds: { minX: 0.14, maxX: 0.86, minY: 0.69, maxY: 0.92 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.80, 1.05],
+    lanterns: [{ x: 0.24, y: 0.26, r: 0.09 }, { x: 0.48, y: 0.28, r: 0.08 }],
+    waterZones: [{ x: 0.82, y: 0.56, rx: 0.13, ry: 0.035 }],
+    particles: "sea_breeze",
+    npcs: [
+      { id: "barista", x: 0.64, y: 0.77, gender: "male", heritage: "turkish", outfit: "crimson_bazaar", action: "open_cafe", badge: "☕" }
+    ]
   },
   bazaar: {
     id: "bazaar",
     icon: "🏺",
-    bg: "assets/zone_bazaar.jpg",
-    walkBounds: { minX: 0.28, maxX: 0.73, minY: 0.65, maxY: 0.92 },
-    spawn: { x: 0.48, y: 0.85 },
-    lanterns: [
-      { x: 0.05, y: 0.36, r: 0.09 },
-      { x: 0.118, y: 0.39, r: 0.085 },
-      { x: 0.758, y: 0.45, r: 0.085 },
-      { x: 0.928, y: 0.34, r: 0.105 }
-    ],
+    district: "market",
+    bg: "./assets/zone_bazaar.jpg",
+    walkBounds: { minX: 0.12, maxX: 0.88, minY: 0.69, maxY: 0.92 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.78, 1.05],
+    lanterns: [{ x: 0.22, y: 0.32, r: 0.08 }, { x: 0.50, y: 0.30, r: 0.08 }, { x: 0.78, y: 0.32, r: 0.08 }],
     waterZones: [],
-    particles: "spice_motes",
+    particles: "golden_motes",
     npcs: [
-      { id: "merchant", x: 0.66, y: 0.75, gender: "male", heritage: "persian", outfit: "crimson_bazaar", action: "open_bazaar", badge: "🪙" }
+      { id: "merchant", x: 0.68, y: 0.77, gender: "male", heritage: "arab", outfit: "crimson_bazaar", action: "open_bazaar", badge: "🪙" }
     ]
   },
   madrasa: {
     id: "madrasa",
     icon: "📚",
-    bg: "assets/zone_madrasa.jpg",
-    walkBounds: { minX: 0.15, maxX: 0.88, minY: 0.71, maxY: 0.93 },
-    spawn: { x: 0.46, y: 0.84 },
-    lanterns: [
-      { x: 0.178, y: 0.24, r: 0.095 },
-      { x: 0.395, y: 0.31, r: 0.08 },
-      { x: 0.532, y: 0.40, r: 0.075 },
-      { x: 0.623, y: 0.37, r: 0.08 },
-      { x: 0.848, y: 0.22, r: 0.10 }
-    ],
+    district: "culture",
+    bg: "./assets/zone_madrasa.jpg",
+    walkBounds: { minX: 0.15, maxX: 0.85, minY: 0.68, maxY: 0.91 },
+    spawn: { x: 0.54, y: 0.83 },
+    scaleRange: [0.82, 1.05],
+    lanterns: [{ x: 0.28, y: 0.25, r: 0.09 }, { x: 0.72, y: 0.25, r: 0.09 }],
     waterZones: [],
-    particles: "golden_dust",
+    particles: "light_beams",
     npcs: [
-      { id: "scholar", x: 0.30, y: 0.76, gender: "female", heritage: "turkish", outfit: "sapphire_silk", action: "open_madrasa", badge: "📖" }
+      { id: "scholar", x: 0.28, y: 0.76, gender: "male", heritage: "turkish", outfit: "scholar_cloak", action: "open_madrasa", badge: "📖" }
     ]
   },
   garden: {
     id: "garden",
-    icon: "🌹",
-    bg: "assets/zone_garden.jpg",
-    walkBounds: { minX: 0.28, maxX: 0.85, minY: 0.63, maxY: 0.92 },
-    spawn: { x: 0.46, y: 0.84 },
-    lanterns: [
-      { x: 0.53, y: 0.37, r: 0.065 },
-      { x: 0.60, y: 0.34, r: 0.07 },
-      { x: 0.695, y: 0.29, r: 0.08 },
-      { x: 0.725, y: 0.29, r: 0.08 },
-      { x: 0.865, y: 0.21, r: 0.095 },
-      { x: 0.938, y: 0.22, r: 0.095 }
-    ],
-    waterZones: [
-      { x: 0.23, y: 0.64, rx: 0.09, ry: 0.06 }
-    ],
+    icon: "🐎",
+    district: "estate",
+    bg: "./assets/zone_garden.jpg",
+    walkBounds: { minX: 0.12, maxX: 0.88, minY: 0.68, maxY: 0.92 },
+    spawn: { x: 0.28, y: 0.84 },
+    scaleRange: [0.78, 1.04],
+    lanterns: [{ x: 0.18, y: 0.34, r: 0.08 }, { x: 0.44, y: 0.34, r: 0.08 }],
+    waterZones: [],
     particles: "rose_petals",
-    npcs: [],
-    hasHorses: true
+    hasHorses: true,
+    npcs: []
+  },
+  harbor: {
+    id: "harbor",
+    icon: "⛵",
+    district: "coast",
+    bg: "./assets/zone_harbor.jpg",
+    walkBounds: { minX: 0.12, maxX: 0.70, minY: 0.68, maxY: 0.92 },
+    spawn: { x: 0.36, y: 0.84 },
+    scaleRange: [0.78, 1.05],
+    lanterns: [{ x: 0.20, y: 0.34, r: 0.09 }, { x: 0.52, y: 0.46, r: 0.08 }],
+    waterZones: [{ x: 0.78, y: 0.68, rx: 0.16, ry: 0.05 }],
+    particles: "sea_breeze",
+    npcs: [
+      { id: "sailor", x: 0.24, y: 0.76, gender: "male", heritage: "turkish", outfit: "indigo_linen", action: "open_harbor", badge: "⛵" }
+    ]
+  },
+  charity: {
+    id: "charity",
+    icon: "🤝",
+    district: "community",
+    bg: "./assets/zone_charity.jpg",
+    walkBounds: { minX: 0.14, maxX: 0.86, minY: 0.68, maxY: 0.92 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.80, 1.05],
+    lanterns: [{ x: 0.26, y: 0.30, r: 0.08 }, { x: 0.76, y: 0.28, r: 0.09 }],
+    waterZones: [{ x: 0.50, y: 0.66, rx: 0.08, ry: 0.028 }],
+    particles: "golden_motes",
+    npcs: [
+      { id: "volunteer", x: 0.68, y: 0.76, gender: "female", heritage: "arab", outfit: "emerald_oasis", action: "open_charity", badge: "🤝" }
+    ]
+  },
+  studio: {
+    id: "studio",
+    icon: "🏛️",
+    district: "career",
+    bg: "./assets/zone_studio.jpg",
+    walkBounds: { minX: 0.14, maxX: 0.86, minY: 0.69, maxY: 0.91 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.82, 1.05],
+    lanterns: [{ x: 0.30, y: 0.22, r: 0.08 }, { x: 0.76, y: 0.24, r: 0.09 }],
+    waterZones: [],
+    particles: "light_beams",
+    npcs: [
+      { id: "mentor", x: 0.70, y: 0.76, gender: "male", heritage: "turkish", outfit: "scholar_cloak", action: "open_studio", badge: "💼" }
+    ]
   },
   mosque: {
     id: "mosque",
-    icon: "🌙",
-    bg: "assets/zone_mosque.jpg",
-    walkBounds: { minX: 0.12, maxX: 0.88, minY: 0.73, maxY: 0.93 },
-    spawn: { x: 0.45, y: 0.85 },
-    lanterns: [
-      { x: 0.165, y: 0.41, r: 0.10 },
-      { x: 0.085, y: 0.52, r: 0.075 },
-      { x: 0.46, y: 0.60, r: 0.07 },
-      { x: 0.545, y: 0.60, r: 0.07 },
-      { x: 0.925, y: 0.50, r: 0.10 }
-    ],
-    waterZones: [],
+    icon: "🕌",
+    district: "sanctuary",
+    bg: "./assets/zone_mosque.jpg",
+    walkBounds: { minX: 0.14, maxX: 0.86, minY: 0.68, maxY: 0.92 },
+    spawn: { x: 0.34, y: 0.84 },
+    scaleRange: [0.78, 1.05],
+    lanterns: [{ x: 0.30, y: 0.32, r: 0.09 }, { x: 0.70, y: 0.32, r: 0.09 }],
+    waterZones: [{ x: 0.50, y: 0.68, rx: 0.12, ry: 0.035 }],
     particles: "jasmine_petals",
     npcs: [
-      { id: "imam", x: 0.65, y: 0.78, gender: "male", heritage: "arab", outfit: "ivory_nikah", action: "open_nikah", badge: "💍" }
+      { id: "imam", x: 0.78, y: 0.81, gender: "male", heritage: "arab", outfit: "scholar_cloak", action: "open_nikah", badge: "💍" }
     ]
   }
 };
+
+export const CAFE_MENU = [
+  { id: "turkish_coffee", icon: "☕", gold: 24, adab: 2, energy: 14, barakah: 2 },
+  { id: "mint_tea", icon: "🫖", gold: 20, adab: 2, energy: 18, barakah: 3 },
+  { id: "baklava", icon: "🍯", gold: 32, adab: 3, energy: 12, barakah: 2 },
+  { id: "rose_latte", icon: "🌹", gold: 28, adab: 3, energy: 16, barakah: 3 }
+];
+
+export const HARBOR_REFLECTIONS = [
+  { id: "sea_gratitude", icon: "🌊", energy: 22, adab: 3, deen: 2, barakah: 4 },
+  { id: "sunset_sail", icon: "⛵", energy: 18, adab: 4, deen: 1, barakah: 4 },
+  { id: "olive_breeze", icon: "🌿", energy: 26, adab: 2, deen: 2, barakah: 3 },
+  { id: "spouse_stroll", icon: "🤍", energy: 24, adab: 5, deen: 3, barakah: 8, requiresSpouse: true }
+];
+
+export const CHARITY_PROJECTS = [
+  { id: "iftar_box", icon: "📦", cost: 35, barakah: 10, deen: 4, adab: 3 },
+  { id: "olive_dates", icon: "🫒", cost: 50, barakah: 14, deen: 5, adab: 4 },
+  { id: "student_books", icon: "📚", cost: 75, barakah: 20, deen: 6, ilm: 4, adab: 4 },
+  { id: "water_fountain", icon: "⛲", cost: 130, barakah: 36, deen: 10, adab: 8 }
+];
+
+export const CAREER_TIERS = [
+  { id: "apprentice", icon: "✏️", minRizq: 0, payBonus: 0 },
+  { id: "junior_designer", icon: "📐", minRizq: 22, payBonus: 18 },
+  { id: "boutique_manager", icon: "🏡", minRizq: 36, payBonus: 36 },
+  { id: "brand_founder", icon: "✨", minRizq: 52, payBonus: 58 },
+  { id: "oasis_visionary", icon: "🌍", minRizq: 72, payBonus: 85 }
+];
+
+export const STUDIO_PROJECTS = [
+  { id: "riad_sketch", icon: "📐", energyCost: 14, baseGold: 42, rizq: 3, ilm: 2, barakah: 2 },
+  { id: "modest_lookbook", icon: "🧵", energyCost: 18, baseGold: 56, rizq: 4, adab: 2, barakah: 3 },
+  { id: "halal_brand_pitch", icon: "💼", energyCost: 22, baseGold: 72, rizq: 5, ilm: 3, barakah: 4 }
+];
 
 export const HERITAGES = [
   { id: "arab", skin: "#d9a27c", skinShadow: "#b87e58", hair: "#1f1815", brow: "#231a16", blush: "rgba(218,118,108,0.28)" },
@@ -185,18 +209,18 @@ export const HERITAGES = [
 ];
 
 export const OUTFITS = [
-  { id: "emerald_oasis", price: 0, primary: "#106b58", secondary: "#0b463b", trim: "#f2ca6b", accent: "#23b5a4", head: "#0d5748", cape: true, tier: "starter" },
-  { id: "royal_agrabah", price: 120, primary: "#1a4d7c", secondary: "#113152", trim: "#f7d47a", accent: "#39c6c6", head: "#153d64", cape: true, tier: "royal" },
-  { id: "sapphire_silk", price: 95, primary: "#224a94", secondary: "#162f63", trim: "#ebd086", accent: "#6bc2f2", head: "#1c3c7a", cape: false, tier: "silk" },
-  { id: "crimson_bazaar", price: 85, primary: "#9c2838", secondary: "#6b1824", trim: "#f3c764", accent: "#e88a3c", head: "#7d1d2b", cape: false, tier: "bazaar" },
-  { id: "ivory_nikah", price: 180, primary: "#f5efe2", secondary: "#dfd3bc", trim: "#e7bf5b", accent: "#b8e3d9", head: "#efe6d4", cape: true, tier: "festive" },
-  { id: "sultanate_velvet", price: 165, primary: "#55235e", secondary: "#371540", trim: "#f6d479", accent: "#d9789d", head: "#451b4d", cape: true, tier: "royal" },
-  { id: "indigo_linen", price: 0, primary: "#2e4866", secondary: "#1f324a", trim: "#dec17d", accent: "#78a6c8", head: "#253b54", cape: false, tier: "starter" },
-  { id: "saffron_desert", price: 75, primary: "#c77d24", secondary: "#915614", trim: "#fae093", accent: "#289990", head: "#a6641a", cape: false, tier: "oasis" },
-  { id: "rosewater_eid", price: 145, primary: "#b85673", secondary: "#873851", trim: "#f8dc8c", accent: "#f2b8c6", head: "#9e4460", cape: true, tier: "festive" },
-  { id: "scholar_cloak", price: 110, primary: "#1b594b", secondary: "#113b31", trim: "#e5c26b", accent: "#8fd4c1", head: "#15473c", cape: true, tier: "madrasa" },
-  { id: "turquoise_majlis", price: 130, primary: "#157f85", secondary: "#0d575c", trim: "#f7d57e", accent: "#6be5e0", head: "#116a70", cape: false, tier: "oasis" },
-  { id: "midnight_starlight", price: 210, primary: "#1b244d", secondary: "#101633", trim: "#f9dc84", accent: "#9e85f2", head: "#151c3d", cape: true, tier: "royal" }
+  { id: "emerald_oasis", price: 0, primary: "#6e8462", secondary: "#4f6246", trim: "#e7d2a4", accent: "#f4ede0", head: "#efe7d6", cape: false, tier: "starter" },
+  { id: "royal_agrabah", price: 120, primary: "#b86445", secondary: "#8d4930", trim: "#e8ca8a", accent: "#f2e5d3", head: "#e5cfb6", cape: false, tier: "boutique" },
+  { id: "sapphire_silk", price: 95, primary: "#1e3a5f", secondary: "#142742", trim: "#d7c39c", accent: "#dbe2ea", head: "#c8cfd8", cape: false, tier: "istanbul" },
+  { id: "crimson_bazaar", price: 85, primary: "#556846", secondary: "#3b4930", trim: "#e2cba0", accent: "#f1ece1", head: "#47573a", cape: false, tier: "smart" },
+  { id: "ivory_nikah", price: 180, primary: "#f6f1e7", secondary: "#e3d9c6", trim: "#e3c57b", accent: "#d4e8e0", head: "#f2ece0", cape: true, tier: "festive" },
+  { id: "sultanate_velvet", price: 165, primary: "#224d4a", secondary: "#163432", trim: "#e3c57d", accent: "#88c2b9", head: "#1c403e", cape: false, tier: "boutique" },
+  { id: "indigo_linen", price: 0, primary: "#1d3557", secondary: "#13243d", trim: "#dec690", accent: "#f1ebe0", head: "#182d4a", cape: false, tier: "starter" },
+  { id: "saffron_desert", price: 75, primary: "#c8a986", secondary: "#a48462", trim: "#f3e3c2", accent: "#2d5f5d", head: "#b59573", cape: false, tier: "resort" },
+  { id: "rosewater_eid", price: 145, primary: "#b97378", secondary: "#915358", trim: "#f2d89f", accent: "#f5e3e6", head: "#a76267", cape: false, tier: "festive" },
+  { id: "scholar_cloak", price: 110, primary: "#1d4b46", secondary: "#133330", trim: "#dec17d", accent: "#9bc9bf", head: "#183e3a", cape: false, tier: "library" },
+  { id: "turquoise_majlis", price: 130, primary: "#1b7a7e", secondary: "#125457", trim: "#edd28e", accent: "#96dedd", head: "#166568", cape: false, tier: "coast" },
+  { id: "midnight_crescent", price: 195, primary: "#1b2840", secondary: "#111a2c", trim: "#e7c97e", accent: "#6eb2be", head: "#162236", cape: false, tier: "evening" }
 ];
 
 export const HOME_DECOR = [

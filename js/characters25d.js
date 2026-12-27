@@ -78,9 +78,11 @@ function getPrayerLighting(prayerId) {
 }
 
 function resolveCharacterSpriteKey(gender, outfitId, npcId, isElder) {
-  if (npcId === "merchant") return "sprite_npc_merchant";
-  if (npcId === "elder" || npcId === "imam" || isElder) return "sprite_npc_scholar";
+  if (npcId === "merchant" || npcId === "barista") return "sprite_npc_merchant";
+  if (npcId === "elder" || npcId === "imam" || npcId === "mentor" || isElder) return "sprite_npc_scholar";
   if (npcId === "scholar") return gender === "female" ? "sprite_f_sapphire" : "sprite_npc_scholar";
+  if (npcId === "volunteer") return "sprite_f_emerald";
+  if (npcId === "sailor") return "sprite_m_indigo";
   const mapping = SPRITE_OUTFIT_MAP[outfitId] || SPRITE_OUTFIT_MAP.emerald_oasis;
   return gender === "female" ? mapping.f : mapping.m;
 }

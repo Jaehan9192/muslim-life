@@ -18,7 +18,10 @@ export class Engine25D {
     this.zoneId = "courtyard";
     this.prevZoneId = null;
     this.zoneFade = 1;
-    this.prayerIndex = 3; // Start at iconic Aladdin Maghrib twilight!
+    this.prayerIndex = 2; // Start at sunlit Istanbul/Marrakech golden afternoon (Asr)!
+    this.moveInput = { up: false, down: false, left: false, right: false };
+    this._stepCooldown = 0;
+    this.nearbyTarget = null;
 
     this.time = 0;
     this.lastTs = 0;
@@ -102,21 +105,14 @@ export class Engine25D {
   }
 
   _preloadImages() {
-    const paths = [
-      ["courtyard", ZONES.courtyard.bg],
-      ["home", ZONES.home.bg],
-      ["bazaar", ZONES.bazaar.bg],
-      ["madrasa", ZONES.madrasa.bg],
-      ["garden", ZONES.garden.bg],
-      ["mosque", ZONES.mosque.bg],
-      ["wardrobe", "assets/wardrobe_studio.jpg"],
-      ["title", "assets/title_hero.jpg"]
-    ];
-    for (const [key, src] of paths) {
+    for (const [key, z] of Object.entries(ZONES)) {
       const img = new Image();
-      img.src = src;
+      img.src = z.bg;
       this.images[key] = img;
     }
+    const ws = new Image();
+    ws.src = "./assets/wardrobe_studio.jpg";
+    this.images.wardrobe_studio = ws;
   }
 
   _bindEvents() {
@@ -135,6 +131,55 @@ export class Engine25D {
       const sy = e.clientY - rect.top;
       this._handleTap(sx, sy);
     });
+
+    const keyMap = {
+      ArrowUp: "up", KeyW: "up",
+      ArrowDown: "down", KeyS: "down",
+      ArrowLeft: "left", KeyA: "left",
+      ArrowRight: "right", KeyD: "right"
+    };
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      const modalOpen = !document.getElementById("gameModal")?.classList.contains("hidden");
+      if (modalOpen) return;
+      const dir = keyMap[e.code];
+      if (dir) {
+        e.preventDefault();
+        this.moveInput[dir] = true;
+      } else if ((e.code === "Space" || e.code === "Enter") && this.nearbyTarget) {
+        e.preventDefault();
+        this.interactNearby();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      const dir = keyMap[e.code];
+      if (dir) this.moveInput[dir] = false;
+    });
+    window.addEventListener("blur", () => {
+      this.clearMoveInput();
+    });
+  }
+
+  setMoveDir(dir, active) {
+    if (dir in this.moveInput) this.moveInput[dir] = !!active;
+  }
+
+  clearMoveInput() {
+    this.moveInput.up = false;
+    this.moveInput.down = false;
+    this.moveInput.left = false;
+    this.moveInput.right = false;
+  }
+
+  interactNearby() {
+    const t = this.nearbyTarget;
+    if (!t) return false;
+    if (t.kind === "npc" && this.callbacks.onNpcTap) { this.callbacks.onNpcTap(t.npc); return true; }
+    if (t.kind === "horse" && this.callbacks.onHorseTap) { t.horse.happyTimer = 2.5; this.callbacks.onHorseTap(t.horse); return true; }
+    if (t.kind === "cat" && this.callbacks.onCatTap) { this.cat.purrTimer = 2.5; this.callbacks.onCatTap(); return true; }
+    if (t.kind === "spouse" && this.callbacks.onSpouseTap) { this.callbacks.onSpouseTap(); return true; }
+    return false;
   }
 
   _resize() {
@@ -276,31 +321,16 @@ export class Engine25D {
       }
     }
 
-    // Check Spouse hit when married in home/courtyard
+    // Check Spouse hit when married in home/courtyard/harbor
     const st = this.stateRef();
-    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard")) {
+    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard" || this.zoneId === "harbor")) {
       const sp = this.normToScreen(this.spousePos.x, this.spousePos.y, rect);
       if (Math.hypot(sx - sp.x, sy - (sp.y - 55)) < 50) {
         if (this.callbacks.onSpouseTap) this.callbacks.onSpouseTap();
         return;
       }
     }
-
-    // Otherwise walk player to clamped walkable floor coordinates
-    const b = z.walkBounds;
-    const tx = Math.max(b.minX, Math.min(b.maxX, norm.x));
-    const ty = Math.max(b.minY, Math.min(b.maxY, norm.y));
-    this.player.targetX = tx;
-    this.player.targetY = ty;
-    this.player.isWalking = true;
-    if (Math.abs(tx - this.player.x) > 0.005) {
-      this.player.facing = tx >= this.player.x ? 1 : -1;
-    }
-
-    // Spawn golden floor ripple
-    const rp = this.normToScreen(tx, ty, rect);
-    this.ripples.push({ x: rp.x, y: rp.y, r: 6, alpha: 0.95 });
-    if (this.callbacks.onWalk) this.callbacks.onWalk(tx, ty);
+    // Floor tapping disabled in v6 — movement uses the 4-way Arrow D-Pad or Keyboard Arrows/WASD!
   }
 
   _seedParticles() {
@@ -340,24 +370,68 @@ export class Engine25D {
     this.parallaxX += (this.pointerX - this.parallaxX) * Math.min(1, dt * 4);
     this.parallaxY += (this.pointerY - this.parallaxY) * Math.min(1, dt * 4);
 
-    // Player movement
-    const dx = this.player.targetX - this.player.x;
-    const dy = this.player.targetY - this.player.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 0.006) {
-      const speed = 0.24;
-      const step = Math.min(dist, speed * dt);
-      this.player.x += (dx / dist) * step;
-      this.player.y += (dy / dist) * step;
-      this.player.walkPhase += dt * 11.5;
-      this.player.isWalking = true;
-      if (Math.random() < dt * 12) {
-        const rect = this.getDrawRect();
-        const pp = this.normToScreen(this.player.x, this.player.y, rect);
-        this.dustPuffs.push({ x: pp.x, y: pp.y + 2, r: 4, alpha: 0.45 });
+    // Player movement via 4-way Arrow D-Pad & Keyboard Arrows/WASD
+    const zCur = ZONES[this.zoneId];
+    const b = zCur.walkBounds;
+    let mx = (this.moveInput.right ? 1 : 0) - (this.moveInput.left ? 1 : 0);
+    let my = (this.moveInput.down ? 1 : 0) - (this.moveInput.up ? 1 : 0);
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my);
+      mx /= len;
+      my /= len;
+      const prevX = this.player.x;
+      const prevY = this.player.y;
+      this.player.x = Math.max(b.minX, Math.min(b.maxX, this.player.x + mx * 0.26 * dt));
+      this.player.y = Math.max(b.minY, Math.min(b.maxY, this.player.y + my * 0.16 * dt));
+      this.player.targetX = this.player.x;
+      this.player.targetY = this.player.y;
+      if (mx !== 0) this.player.facing = mx > 0 ? 1 : -1;
+      const moved = Math.hypot(this.player.x - prevX, this.player.y - prevY) > 0.0001;
+      this.player.isWalking = moved;
+      if (moved) {
+        this.player.walkPhase += dt * 12.2;
+        this._stepCooldown -= dt;
+        if (this._stepCooldown <= 0) {
+          this._stepCooldown = 0.34;
+          if (this.callbacks.onWalk) this.callbacks.onWalk(this.player.x, this.player.y);
+        }
+        if (Math.random() < dt * 12) {
+          const rect = this.getDrawRect();
+          const pp = this.normToScreen(this.player.x, this.player.y, rect);
+          this.dustPuffs.push({ x: pp.x, y: pp.y + 2, r: 4, alpha: 0.42 });
+        }
       }
     } else {
       this.player.isWalking = false;
+      this._stepCooldown = 0;
+    }
+
+    let nearest = null;
+    let bestD = 0.16;
+    for (const npc of zCur.npcs) {
+      const d = Math.hypot(this.player.x - npc.x, (this.player.y - npc.y) * 1.6);
+      if (d < bestD) { bestD = d; nearest = { kind: "npc", npc, badge: npc.badge }; }
+    }
+    if (zCur.hasHorses) {
+      for (const h of this.horses) {
+        const d = Math.hypot(this.player.x - h.x, (this.player.y - h.y) * 1.6);
+        if (d < 0.18 && d < bestD) { bestD = d; nearest = { kind: "horse", horse: h, badge: "🐎" }; }
+      }
+    }
+    const stNow = this.stateRef();
+    if (stNow.spouse && (this.zoneId === "home" || this.zoneId === "courtyard" || this.zoneId === "harbor")) {
+      const d = Math.hypot(this.player.x - this.spousePos.x, (this.player.y - this.spousePos.y) * 1.6);
+      if (d < bestD) { bestD = d; nearest = { kind: "spouse", badge: "🤍" }; }
+    }
+    if (zCur.hasCat && !nearest) {
+      const d = Math.hypot(this.player.x - this.cat.x, (this.player.y - this.cat.y) * 1.6);
+      if (d < 0.13) { nearest = { kind: "cat", badge: "🐈" }; }
+    }
+    const prevKey = this.nearbyTarget ? (this.nearbyTarget.kind + (this.nearbyTarget.npc?.id || "")) : "";
+    const nextKey = nearest ? (nearest.kind + (nearest.npc?.id || "")) : "";
+    this.nearbyTarget = nearest;
+    if (prevKey !== nextKey && this.callbacks.onNearbyChange) {
+      this.callbacks.onNearbyChange(nearest);
     }
 
     if (this.player.moodTimer > 0) {
@@ -387,7 +461,7 @@ export class Engine25D {
 
     // Married spouse gently stays near player in home & courtyard
     const st = this.stateRef();
-    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard")) {
+    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard" || this.zoneId === "harbor")) {
       const tsx = Math.max(z.walkBounds.minX, Math.min(z.walkBounds.maxX, this.player.x + 0.11));
       const tsy = Math.max(z.walkBounds.minY, Math.min(z.walkBounds.maxY, this.player.y - 0.01));
       const sdx = tsx - this.spousePos.x;
@@ -709,7 +783,7 @@ export class Engine25D {
     }
 
     // Married Spouse Companion in Home & Courtyard
-    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard")) {
+    if (st.spouse && (this.zoneId === "home" || this.zoneId === "courtyard" || this.zoneId === "harbor")) {
       const sp = this.normToScreen(this.spousePos.x, this.spousePos.y, rect);
       const sScale = baseScale * (0.82 + (this.spousePos.y - 0.64) * 0.85);
       drawables.push({

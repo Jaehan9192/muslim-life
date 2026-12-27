@@ -1,14 +1,15 @@
 // Muslim Life v5 — Aladdin / Agrabah Edition Main Controller
 import {
   ZONES, PRAYER_TIMES, HERITAGES, OUTFITS, HOME_DECOR,
-  PROSPECTS, PARENTING_MILESTONES
+  PROSPECTS, PARENTING_MILESTONES,
+  CAFE_MENU, HARBOR_REFLECTIONS, CHARITY_PROJECTS, CAREER_TIERS, STUDIO_PROJECTS
 } from "./data.js";
 import { LANGUAGES, createTranslator } from "./i18n.js";
 import { audio } from "./audio.js";
 import { Engine25D, WardrobeMirrorRenderer } from "./engine25d.js";
 import { CookingMiniGame, BazaarMiniGame, MadrasaMiniGame } from "./minigames.js";
 
-const SAVE_KEY = "muslim_life_v5_save";
+const SAVE_KEY = "muslim_life_v6_boutique";
 
 function defaultState() {
   return {
@@ -23,7 +24,11 @@ function defaultState() {
     ownedDecor: ["persian_carpet", "brass_lamp"],
     equippedDecor: ["persian_carpet", "brass_lamp"],
     zone: "courtyard",
-    prayerIndex: 3, // Maghrib iconic Aladdin sunset
+    prayerIndex: 2,
+    charityDone: [],
+    charityTotal: 0,
+    cafeServed: 0,
+    harborWalks: 0, // Maghrib iconic Aladdin sunset
     age: 17,
     day: 1,
     gold: 160,
@@ -150,6 +155,7 @@ function renderHUD() {
   $("lblAdab").textContent = t("statAdab");
   $("lblRizq").textContent = t("statRizq");
   $("walkHint").textContent = t("tapToWalkHint");
+  if ($("lblWorldMap")) $("lblWorldMap").textContent = t("btnWorldMap");
 
   // Zone Action Bar
   const actionsEl = $("zoneActions");
@@ -172,6 +178,17 @@ function renderHUD() {
   } else if (z === "garden") {
     actions.push({ id: "petHorse", icon: "🐎", label: t("actionPetHorse") });
     actions.push({ id: "ageUp", icon: "✨", label: t("actionAgeUp") });
+  } else if (z === "cafe") {
+    actions.push({ id: "cafe", icon: "☕", label: t("actionCafe") });
+    actions.push({ id: "wardrobe", icon: "👘", label: t("actionWardrobe") });
+  } else if (z === "harbor") {
+    actions.push({ id: "harbor", icon: "⛵", label: t("actionHarbor") });
+    actions.push({ id: "ageUp", icon: "✨", label: t("actionAgeUp") });
+  } else if (z === "charity") {
+    actions.push({ id: "charity", icon: "🤝", label: t("actionCharity") });
+  } else if (z === "studio") {
+    actions.push({ id: "studio", icon: "🏛️", label: t("actionStudio") });
+    actions.push({ id: "wardrobe", icon: "👘", label: t("actionWardrobe") });
   } else if (z === "mosque") {
     actions.push({ id: "nikah", icon: "💍", label: t("actionNikah") });
     actions.push({ id: "madrasa", icon: "📿", label: t("actionMadrasa") });
@@ -216,6 +233,11 @@ function triggerAction(actionId) {
     case "bazaar": openBazaarModal(); break;
     case "madrasa": openMadrasaModal(); break;
     case "nikah": openNikahModal(); break;
+    case "cafe": openCafeModal(); break;
+    case "harbor": openHarborModal(); break;
+    case "charity": openCharityModal(); break;
+    case "studio": openStudioModal(); break;
+    case "worldMap": openWorldMapModal(); break;
     case "rest": openRestModal(); break;
     case "petHorse":
       engine?.petHorse();
@@ -771,6 +793,235 @@ function openNikahModal() {
   render();
 }
 
+
+// Interactive 10-Zone Coastal City World Map Modal
+function openWorldMapModal() {
+  const prayer = PRAYER_TIMES[state.prayerIndex] || PRAYER_TIMES[2];
+  openModal(t("worldMapTitle"), `
+    <p class="modal-sub">${t("worldMapSub")} · ${prayer.icon} ${t("prayer_" + prayer.id)}</p>
+    <div class="world-map-grid">
+      ${Object.values(ZONES).map((z) => {
+        const isHere = state.zone === z.id;
+        return `
+          <button class="map-zone-card ${isHere ? "active" : ""}" data-mapzone="${z.id}" type="button">
+            <div class="map-zone-top">
+              <span class="map-zone-title">${z.icon} ${t("zone_" + z.id)}</span>
+              <span class="map-zone-badge">${isHere ? "✅ " + t("currentZoneBadge") : t("travelNow")}</span>
+            </div>
+            <div class="map-zone-desc">${t("zdesc_" + z.id)}</div>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `, "modal-wide");
+
+  document.querySelectorAll("[data-mapzone]").forEach((btn) => {
+    btn.onclick = () => {
+      audio.tap();
+      state.zone = btn.dataset.mapzone;
+      engine?.setZone(state.zone);
+      saveState();
+      closeModal();
+      renderHUD();
+    };
+  });
+}
+
+// Bosphorus Terrace Cafe Modal
+function openCafeModal() {
+  openModal(t("cafeTitle"), `
+    <p class="modal-sub">${t("cafeSub")}</p>
+    <div class="activity-grid">
+      ${CAFE_MENU.map((item) => `
+        <div class="jewel-card">
+          <div class="card-icon">${item.icon}</div>
+          <div class="card-title">${t("cafe_" + item.id)}</div>
+          <div class="card-meta">🪙 +${item.gold} · +${item.adab} ${t("statAdab")} · ⚡ +${item.energy} · ✨ +${item.barakah}</div>
+          <button class="btn-small btn-gold" data-cafe="${item.id}" type="button">${t("cafeServeBtn")}</button>
+        </div>
+      `).join("")}
+    </div>
+  `, "modal-wide");
+
+  document.querySelectorAll("[data-cafe]").forEach((btn) => {
+    btn.onclick = () => {
+      const item = CAFE_MENU.find((x) => x.id === btn.dataset.cafe);
+      if (!item) return;
+      state.gold += item.gold;
+      state.stats.adab += item.adab;
+      state.energy = Math.min(100, state.energy + item.energy);
+      state.barakah += item.barakah;
+      state.cafeServed = (state.cafeServed || 0) + 1;
+      audio.sparkle();
+      saveState();
+      renderHUD();
+      showToast(t("cafeServedMsg"));
+      closeModal();
+    };
+  });
+}
+
+// Seaside Promenade & Harbor Reflection Modal
+function openHarborModal() {
+  openModal(t("harborTitle"), `
+    <p class="modal-sub">${t("harborSub")}</p>
+    <div class="activity-grid">
+      ${HARBOR_REFLECTIONS.map((r) => {
+        const locked = r.requiresSpouse && !state.spouse;
+        return `
+          <div class="jewel-card ${locked ? "" : "active"}">
+            <div class="card-icon">${r.icon}</div>
+            <div class="card-title">${t("harbor_" + r.id)}</div>
+            <div class="card-meta">⚡ +${r.energy} · +${r.adab} ${t("statAdab")} · +${r.deen} ${t("statDeen")} · ✨ +${r.barakah}</div>
+            <button class="btn-small ${locked ? "btn-outline" : "btn-gold"}" data-harbor="${r.id}" type="button">${t("harborWalkBtn")}</button>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `, "modal-wide");
+
+  document.querySelectorAll("[data-harbor]").forEach((btn) => {
+    btn.onclick = () => {
+      const r = HARBOR_REFLECTIONS.find((x) => x.id === btn.dataset.harbor);
+      if (!r) return;
+      if (r.requiresSpouse && !state.spouse) {
+        audio.softWarn();
+        showToast(t("harborNeedSpouse"));
+        return;
+      }
+      state.energy = Math.min(100, state.energy + r.energy);
+      state.stats.adab += r.adab;
+      state.stats.deen += r.deen;
+      state.barakah += r.barakah;
+      state.harborWalks = (state.harborWalks || 0) + 1;
+      audio.sparkle();
+      engine?.triggerCelebration();
+      saveState();
+      renderHUD();
+      showToast(t("harborWalkedMsg"));
+      closeModal();
+    };
+  });
+}
+
+// Sadaqah Community Center Modal
+function openCharityModal() {
+  const render = () => {
+    const count = state.charityTotal || 0;
+    const rankIcon = count >= 8 ? "🌟" : count >= 4 ? "🌿" : "🤝";
+    openModal(t("charityTitle"), `
+      <p class="modal-sub">${t("charitySub")}</p>
+      <div class="career-banner">
+        <div>
+          <div class="career-rank-title">${rankIcon} ${t("charityTotalLbl")}: ${count}</div>
+          <div class="career-rank-sub">✨ Barakah ${state.barakah} · 🪙 ${state.gold}</div>
+        </div>
+      </div>
+      <div class="activity-grid">
+        ${CHARITY_PROJECTS.map((p) => `
+          <div class="jewel-card">
+            <div class="card-icon">${p.icon}</div>
+            <div class="card-title">${t("charity_" + p.id)}</div>
+            <div class="card-meta">✨ +${p.barakah} · +${p.deen} ${t("statDeen")} · +${p.adab} ${t("statAdab")}</div>
+            <button class="btn-small btn-gold" data-charity="${p.id}" type="button">🪙 ${p.cost} · ${t("charityDonateBtn")}</button>
+          </div>
+        `).join("")}
+      </div>
+    `, "modal-wide");
+
+    document.querySelectorAll("[data-charity]").forEach((btn) => {
+      btn.onclick = () => {
+        const p = CHARITY_PROJECTS.find((x) => x.id === btn.dataset.charity);
+        if (!p) return;
+        if (state.gold < p.cost) {
+          audio.softWarn();
+          showToast(t("notEnoughGold"));
+          return;
+        }
+        state.gold -= p.cost;
+        state.barakah += p.barakah;
+        state.stats.deen += p.deen;
+        state.stats.adab += p.adab;
+        if (p.ilm) state.stats.ilm += p.ilm;
+        state.charityTotal = (state.charityTotal || 0) + 1;
+        audio.celebrate();
+        engine?.triggerCelebration();
+        saveState();
+        renderHUD();
+        showToast(t("charityDoneMsg"));
+        render();
+      };
+    });
+  };
+  render();
+}
+
+// Career & Business Studio Modal (5-Tier Halal Career Progression)
+function getCurrentCareerTier() {
+  let cur = CAREER_TIERS[0];
+  for (const tier of CAREER_TIERS) {
+    if (state.stats.rizq >= tier.minRizq) cur = tier;
+  }
+  return cur;
+}
+
+function openStudioModal() {
+  const render = () => {
+    const tier = getCurrentCareerTier();
+    const idx = CAREER_TIERS.findIndex((x) => x.id === tier.id);
+    const nextTier = CAREER_TIERS[idx + 1] || null;
+    openModal(t("studioTitle"), `
+      <p class="modal-sub">${t("studioSub")}</p>
+      <div class="career-banner">
+        <div>
+          <div class="career-rank-title">${tier.icon} ${t("career_" + tier.id)}</div>
+          <div class="career-rank-sub">${nextTier ? `${t("studioNextLbl")}: ${t("statRizq")} ${state.stats.rizq}/${nextTier.minRizq}` : t("studioMaxRank")}</div>
+        </div>
+        <div class="hud-pill">🪙 +${tier.payBonus} Bonus</div>
+      </div>
+      <div class="activity-grid">
+        ${STUDIO_PROJECTS.map((pr) => {
+          const payout = pr.baseGold + tier.payBonus;
+          return `
+            <div class="jewel-card">
+              <div class="card-icon">${pr.icon}</div>
+              <div class="card-title">${t("proj_" + pr.id)}</div>
+              <div class="card-meta">🪙 +${payout} · +${pr.rizq} ${t("statRizq")} · ⚡ -${pr.energyCost}</div>
+              <button class="btn-small btn-gold" data-proj="${pr.id}" type="button">${t("studioRunBtn")}</button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `, "modal-wide");
+
+    document.querySelectorAll("[data-proj]").forEach((btn) => {
+      btn.onclick = () => {
+        const pr = STUDIO_PROJECTS.find((x) => x.id === btn.dataset.proj);
+        if (!pr) return;
+        if (state.energy < pr.energyCost) {
+          audio.softWarn();
+          showToast(t("studioNeedEnergy"));
+          return;
+        }
+        const payout = pr.baseGold + tier.payBonus;
+        state.energy = Math.max(0, state.energy - pr.energyCost);
+        state.gold += payout;
+        state.stats.rizq += pr.rizq;
+        if (pr.ilm) state.stats.ilm += pr.ilm;
+        if (pr.adab) state.stats.adab += pr.adab;
+        state.barakah += pr.barakah;
+        audio.celebrate();
+        engine?.triggerCelebration();
+        saveState();
+        renderHUD();
+        showToast(t("studioDoneMsg"));
+        render();
+      };
+    });
+  };
+  render();
+}
+
 // Settings & Language Modal
 function openSettingsModal() {
   openModal(t("settingsTitle"), `
@@ -828,6 +1079,10 @@ function init() {
       if (npc.action === "open_bazaar") openBazaarModal();
       else if (npc.action === "open_madrasa") openMadrasaModal();
       else if (npc.action === "open_nikah") openNikahModal();
+      else if (npc.action === "open_cafe") openCafeModal();
+      else if (npc.action === "open_harbor") openHarborModal();
+      else if (npc.action === "open_charity") openCharityModal();
+      else if (npc.action === "open_studio") openStudioModal();
       else if (npc.action === "elder_blessing") {
         state.barakah += 2;
         saveState();
@@ -842,8 +1097,20 @@ function init() {
       state.barakah += 2;
       saveState();
       renderHUD();
+    },
+    onNearbyChange: (target) => {
+      const btn = $("btnInteract");
+      if (!btn) return;
+      if (target) {
+        $("interactIcon").textContent = target.badge || "✨";
+        $("interactLabel").textContent = t("btnInteract");
+        btn.classList.remove("hidden");
+      } else {
+        btn.classList.add("hidden");
+      }
     }
   });
+  window.__mlEngine = engine;
 
   engine.setStateProvider(() => state);
   engine.setZone(state.zone);
@@ -867,6 +1134,27 @@ function init() {
     showToast(t("prayerSwitched"));
   };
   $("btnSettings").onclick = () => { audio.tap(); openSettingsModal(); };
+  if ($("btnWorldMap")) $("btnWorldMap").onclick = () => { audio.tap(); openWorldMapModal(); };
+  if ($("btnInteract")) $("btnInteract").onclick = () => { engine?.interactNearby(); };
+
+  // Wire ergonomic 4-Way Arrow D-Pad
+  document.querySelectorAll("#dpad-controls [data-dir]").forEach((btn) => {
+    const dir = btn.dataset.dir;
+    const startMove = (e) => {
+      e.preventDefault();
+      btn.classList.add("pressed");
+      engine?.setMoveDir(dir, true);
+    };
+    const stopMove = (e) => {
+      if (e) e.preventDefault();
+      btn.classList.remove("pressed");
+      engine?.setMoveDir(dir, false);
+    };
+    btn.addEventListener("pointerdown", startMove);
+    btn.addEventListener("pointerup", stopMove);
+    btn.addEventListener("pointerleave", stopMove);
+    btn.addEventListener("pointercancel", stopMove);
+  });
   $("modalClose").onclick = () => { audio.tap(); closeModal(); };
   $("gameModal").onclick = (e) => {
     if (e.target === $("gameModal")) closeModal();
