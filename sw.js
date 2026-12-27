@@ -1,4 +1,4 @@
-const CACHE = "ml-v5.1";
+const CACHE = "ml-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,9 +12,13 @@ const ASSETS = [
   "./js/audio.js",
   "./assets/zone_courtyard.jpg",
   "./assets/zone_home.jpg",
+  "./assets/zone_cafe.jpg",
   "./assets/zone_bazaar.jpg",
   "./assets/zone_madrasa.jpg",
   "./assets/zone_garden.jpg",
+  "./assets/zone_harbor.jpg",
+  "./assets/zone_charity.jpg",
+  "./assets/zone_studio.jpg",
   "./assets/zone_mosque.jpg",
   "./assets/wardrobe_studio.jpg",
   "./assets/title_hero.jpg",
@@ -33,17 +37,19 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
-  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (e) => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(
+    caches.match(e.request).then((cached) => cached || fetch(e.request))
+  );
 });
