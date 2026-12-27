@@ -1,4 +1,4 @@
-const CACHE = "ml-v6";
+const CACHE = "ml-v6.1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./js/minigames.js",
   "./js/data.js",
   "./js/i18n.js",
+  "./js/i18n_v61.js",
   "./js/audio.js",
   "./assets/zone_courtyard.jpg",
   "./assets/zone_home.jpg",
@@ -33,7 +34,19 @@ const ASSETS = [
   "./assets/sprites/sprite_horse_chestnut.png",
   "./assets/sprites/sprite_cat.png",
   "./assets/sprites/sprite_npc_merchant.png",
-  "./assets/sprites/sprite_npc_scholar.png"
+  "./assets/sprites/sprite_npc_scholar.png",
+  "./assets/sprites/sprite_h_f_east_asian.png",
+  "./assets/sprites/sprite_h_m_east_asian.png",
+  "./assets/sprites/sprite_h_f_southeast_asian.png",
+  "./assets/sprites/sprite_h_m_southeast_asian.png",
+  "./assets/sprites/sprite_h_f_south_asian.png",
+  "./assets/sprites/sprite_h_m_south_asian.png",
+  "./assets/sprites/sprite_h_f_african.png",
+  "./assets/sprites/sprite_h_m_african.png",
+  "./assets/sprites/sprite_h_f_persian.png",
+  "./assets/sprites/sprite_h_m_persian.png",
+  "./assets/sprites/sprite_h_f_european.png",
+  "./assets/sprites/sprite_h_m_european.png"
 ];
 
 self.addEventListener("install", (e) => {
