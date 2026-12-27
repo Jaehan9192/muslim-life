@@ -20,8 +20,10 @@
         <span class="hud-badge-gold" id="hudName">자이드</span>
         <span class="hud-pill" id="hudAge">17세</span>
         <span class="hud-pill" id="hudDay">🌙 라마단 1일차</span>
+        <button class="hud-pill weekday-btn" id="hudWeekday" type="button">수</button>
         <button class="hud-pill prayer-btn" id="btnPrayerToggle" type="button">🌤️ 아스르</button>
         <button class="hud-pill map-btn" id="btnWorldMap" type="button">🗺️ <span id="lblWorldMap">도시 지도</span></button>
+        <button class="hud-pill residents-btn" id="btnResidents" type="button">👥 <span id="lblResidents">주민</span> <small class="res-count" id="valResidentsCount">32</small></button>
       </div>
 
       <div class="hud-cluster hud-stats">
@@ -36,17 +38,19 @@
       </div>
     </header>
 
+    <!-- Friday Jumu'ah Golden Banner (visible on Fridays) -->
+    <button class="jumuah-banner hidden" id="jumuahBanner" type="button">✨ 금요일 줌마 (Jumu'ah Mubarak)</button>
+
     <!-- Floating Walk Hint -->
     <div class="walk-hint" id="walkHint">화살표 버튼(또는 방향키)으로 이동하세요</div>
 
     <!-- Bottom-Left Ergonomic 4-Way Arrow D-Pad + Contextual Interact Button -->
     <div class="controls-dock" id="controlsDock">
-      <div class="dpad-controls" id="dpad-controls" role="group" aria-label="Walk Controls">
-        <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Walk Up">▲</button>
-        <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Walk Left">◀</button>
-        <div class="dpad-center" aria-hidden="true">✦</div>
-        <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Walk Right">▶</button>
-        <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Walk Down">▼</button>
+      <div class="joystick-zone" id="joystick-zone" role="application" aria-label="360 Analog Walk Joystick">
+        <div class="joystick-base" id="joystick-base">
+          <div class="joystick-ring" aria-hidden="true"></div>
+          <div class="joystick-knob" id="joystick-knob" aria-hidden="true">✦</div>
+        </div>
       </div>
       <button class="interact-btn hidden" id="btnInteract" type="button">
         <span id="interactIcon">✨</span>
