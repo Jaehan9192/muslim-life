@@ -349,3 +349,157 @@ export const SPRITE_OUTFIT_MAP = {
     "filter": "brightness(0.95) contrast(1.06) saturate(1.12)"
   }
 };
+
+
+// ===== v6.1 Bustling City Edition: 32 Living Townspeople, 12 Daily Errands, 7-Day Calendar & Friday Jumu'ah =====
+
+export const WEEKDAYS = [
+  { id: "sat", isJumuah: false },
+  { id: "sun", isJumuah: false },
+  { id: "mon", isJumuah: false },
+  { id: "tue", isJumuah: false },
+  { id: "wed", isJumuah: false },
+  { id: "thu", isJumuah: false },
+  { id: "fri", isJumuah: true }
+];
+
+// Day 1 starts on Wednesday (index 4) so players naturally experience Friday Jumu'ah on Day 3!
+export function getWeekdayIndex(totalDays = 1) {
+  return ((Math.max(1, totalDays) - 1) + 4) % 7;
+}
+
+export function isJumuahDay(totalDays = 1) {
+  return WEEKDAYS[getWeekdayIndex(totalDays)].isJumuah;
+}
+
+export function daysUntilJumuah(totalDays = 1) {
+  const idx = getWeekdayIndex(totalDays);
+  return idx === 6 ? 0 : 6 - idx;
+}
+
+export function getFriendshipLevel(xp = 0) {
+  if (xp >= 80) return 5;
+  if (xp >= 60) return 4;
+  if (xp >= 40) return 3;
+  if (xp >= 20) return 2;
+  return 1;
+}
+
+export const TOWNSPEOPLE = [
+  // Riad Courtyard (4 NPCs)
+  { id: "ibrahim", zone: "courtyard", x: 0.19, y: 0.76, wander: false, gender: "male", heritage: "turkish", outfit: "scholar_cloak", spriteKey: "sprite_npc_scholar", tintFilter: "", action: "elder_blessing", badge: "✨", isElder: true },
+  { id: "fatimah", zone: "courtyard", x: 0.78, y: 0.77, wander: true, gender: "female", heritage: "arab", outfit: "ivory_nikah", spriteKey: "sprite_f_nikah", tintFilter: "sepia(0.08) brightness(0.98)", badge: "🫖", isElder: true },
+  { id: "layla", zone: "courtyard", x: 0.56, y: 0.80, wander: true, gender: "female", heritage: "east_asian", outfit: "emerald_oasis", spriteKey: "sprite_h_f_east_asian", tintFilter: "hue-rotate(12deg) saturate(1.06)", badge: "🎨" },
+  { id: "omar", zone: "courtyard", x: 0.42, y: 0.73, wander: true, gender: "male", heritage: "southeast_asian", outfit: "indigo_linen", spriteKey: "sprite_h_m_southeast_asian", tintFilter: "hue-rotate(-10deg) saturate(1.04)", badge: "🌿", fridayCongregant: true },
+
+  // Bosphorus Terrace Cafe (4 NPCs)
+  { id: "kerem", zone: "cafe", x: 0.66, y: 0.76, wander: false, gender: "male", heritage: "turkish", outfit: "crimson_bazaar", spriteKey: "sprite_npc_merchant", tintFilter: "", action: "open_cafe", badge: "☕" },
+  { id: "bilal", zone: "cafe", x: 0.23, y: 0.78, wander: true, gender: "male", heritage: "african", outfit: "saffron_desert", spriteKey: "sprite_h_m_african", tintFilter: "sepia(0.10) saturate(1.08)", badge: "🫘", isProspect: true, fridayCongregant: true },
+  { id: "maryam", zone: "cafe", x: 0.48, y: 0.81, wander: true, gender: "female", heritage: "persian", outfit: "royal_agrabah", spriteKey: "sprite_h_f_persian", tintFilter: "hue-rotate(8deg) saturate(1.05)", badge: "📸" },
+  { id: "nadia", zone: "cafe", x: 0.80, y: 0.79, wander: false, gender: "female", heritage: "arab", outfit: "sapphire_silk", spriteKey: "sprite_f_sapphire", tintFilter: "brightness(1.03) saturate(1.05)", badge: "🥐" },
+
+  // Artisan Souk (4 NPCs)
+  { id: "hassan", zone: "bazaar", x: 0.68, y: 0.76, wander: false, gender: "male", heritage: "arab", outfit: "crimson_bazaar", spriteKey: "sprite_npc_merchant", tintFilter: "hue-rotate(-8deg) contrast(1.03)", action: "open_bazaar", badge: "🏺" },
+  { id: "zainab", zone: "bazaar", x: 0.22, y: 0.77, wander: true, gender: "female", heritage: "turkish", outfit: "rosewater_eid", spriteKey: "sprite_f_nikah", tintFilter: "hue-rotate(-10deg) saturate(1.08)", badge: "✒️", isProspect: true },
+  { id: "safiyya", zone: "bazaar", x: 0.46, y: 0.82, wander: true, gender: "female", heritage: "southeast_asian", outfit: "emerald_oasis", spriteKey: "sprite_h_f_southeast_asian", tintFilter: "hue-rotate(-14deg) brightness(1.02)", badge: "🧵" },
+  { id: "rashid", zone: "bazaar", x: 0.82, y: 0.80, wander: true, gender: "male", heritage: "persian", outfit: "royal_agrabah", spriteKey: "sprite_h_m_persian", tintFilter: "sepia(0.06) contrast(1.03)", badge: "🧶", fridayCongregant: true },
+
+  // House of Wisdom Library (4 NPCs)
+  { id: "salma", zone: "madrasa", x: 0.26, y: 0.76, wander: false, gender: "female", heritage: "turkish", outfit: "sapphire_silk", spriteKey: "sprite_f_sapphire", tintFilter: "", action: "open_madrasa", badge: "📖" },
+  { id: "amina", zone: "madrasa", x: 0.74, y: 0.78, wander: true, gender: "female", heritage: "south_asian", outfit: "emerald_oasis", spriteKey: "sprite_h_f_south_asian", tintFilter: "brightness(1.03)", badge: "📚", isProspect: true },
+  { id: "hamza", zone: "madrasa", x: 0.44, y: 0.74, wander: true, gender: "male", heritage: "south_asian", outfit: "indigo_linen", spriteKey: "sprite_h_m_south_asian", tintFilter: "hue-rotate(10deg) saturate(1.06)", badge: "🩺", fridayCongregant: true },
+  { id: "idris", zone: "madrasa", x: 0.62, y: 0.83, wander: false, gender: "male", heritage: "central_asian", outfit: "scholar_cloak", spriteKey: "sprite_npc_scholar", tintFilter: "sepia(0.08) contrast(1.04)", badge: "🏛️" },
+
+  // Olive Grove & Equestrian Club (3 NPCs + 2 Arabian Horses)
+  { id: "farooq", zone: "garden", x: 0.22, y: 0.77, wander: true, gender: "male", heritage: "arab", outfit: "crimson_bazaar", spriteKey: "sprite_m_crimson", tintFilter: "", badge: "🐎" },
+  { id: "hana", zone: "garden", x: 0.56, y: 0.75, wander: true, gender: "female", heritage: "southeast_asian", outfit: "turquoise_majlis", spriteKey: "sprite_h_f_southeast_asian", tintFilter: "hue-rotate(-14deg) saturate(1.08)", badge: "🌿", isProspect: true },
+  { id: "sami", zone: "garden", x: 0.78, y: 0.80, wander: true, gender: "male", heritage: "european", outfit: "royal_agrabah", spriteKey: "sprite_h_m_european", tintFilter: "hue-rotate(12deg) brightness(1.02)", badge: "🫒" },
+
+  // Seaside Promenade & Harbor (3 NPCs)
+  { id: "murat", zone: "harbor", x: 0.20, y: 0.76, wander: false, gender: "male", heritage: "turkish", outfit: "indigo_linen", spriteKey: "sprite_m_indigo", tintFilter: "", action: "open_harbor", badge: "⛵" },
+  { id: "yasmin", zone: "harbor", x: 0.48, y: 0.75, wander: true, gender: "female", heritage: "european", outfit: "royal_agrabah", spriteKey: "sprite_h_f_european", tintFilter: "hue-rotate(16deg) brightness(1.03)", badge: "🖌️" },
+  { id: "kareem", zone: "harbor", x: 0.62, y: 0.83, wander: true, gender: "male", heritage: "arab", outfit: "saffron_desert", spriteKey: "sprite_npc_merchant", tintFilter: "hue-rotate(14deg) saturate(1.04)", badge: "🐟", fridayCongregant: true },
+
+  // Sadaqah Community Center (3 NPCs)
+  { id: "aisha", zone: "charity", x: 0.68, y: 0.76, wander: false, gender: "female", heritage: "african", outfit: "emerald_oasis", spriteKey: "sprite_h_f_african", tintFilter: "", action: "open_charity", badge: "🤝" },
+  { id: "yusuf", zone: "charity", x: 0.24, y: 0.77, wander: true, gender: "male", heritage: "south_asian", outfit: "scholar_cloak", spriteKey: "sprite_h_m_south_asian", tintFilter: "hue-rotate(-10deg) brightness(1.03)", badge: "🩺", isProspect: true },
+  { id: "zayd_vol", zone: "charity", x: 0.48, y: 0.82, wander: true, gender: "male", heritage: "east_asian", outfit: "crimson_bazaar", spriteKey: "sprite_h_m_east_asian", tintFilter: "hue-rotate(12deg) saturate(1.05)", badge: "📦", fridayCongregant: true },
+
+  // Career & Business Studio (3 NPCs)
+  { id: "selim", zone: "studio", x: 0.72, y: 0.76, wander: false, gender: "male", heritage: "turkish", outfit: "scholar_cloak", spriteKey: "sprite_npc_scholar", tintFilter: "contrast(1.05)", action: "open_studio", badge: "🏛️" },
+  { id: "tariq", zone: "studio", x: 0.24, y: 0.78, wander: true, gender: "male", heritage: "persian", outfit: "royal_agrabah", spriteKey: "sprite_h_m_persian", tintFilter: "", badge: "📐", isProspect: true },
+  { id: "noor", zone: "studio", x: 0.50, y: 0.81, wander: true, gender: "female", heritage: "arab", outfit: "sapphire_silk", spriteKey: "sprite_f_sapphire", tintFilter: "hue-rotate(-12deg) saturate(1.06)", badge: "💼" },
+
+  // Grand Marble Mosque (4 Regular NPCs + 6 Friday Congregants on Fridays = 10!)
+  { id: "abdullah", zone: "mosque", x: 0.76, y: 0.78, wander: false, gender: "male", heritage: "arab", outfit: "scholar_cloak", spriteKey: "sprite_npc_scholar", tintFilter: "", action: "open_jumuah", badge: "🕌", isElder: true },
+  { id: "bilal_efendi", zone: "mosque", x: 0.22, y: 0.76, wander: false, gender: "male", heritage: "turkish", outfit: "indigo_linen", spriteKey: "sprite_m_indigo", tintFilter: "brightness(1.03)", action: "open_nikah", badge: "💍" },
+  { id: "mustafa", zone: "mosque", x: 0.44, y: 0.75, wander: true, gender: "male", heritage: "turkish", outfit: "scholar_cloak", spriteKey: "sprite_npc_scholar", tintFilter: "sepia(0.10) brightness(0.98)", badge: "📿", isElder: true },
+  { id: "khadijah", zone: "mosque", x: 0.60, y: 0.82, wander: true, gender: "female", heritage: "arab", outfit: "ivory_nikah", spriteKey: "sprite_f_nikah", tintFilter: "", badge: "🤍" }
+];
+
+// Sync ZONES[id].npcs directly from TOWNSPEOPLE so every zone displays its living residents
+for (const zid of Object.keys(ZONES)) {
+  ZONES[zid].npcs = TOWNSPEOPLE.filter((n) => n.zone === zid);
+}
+
+// 12 Rotating City-Wide Daily Errands
+export const DAILY_ERRANDS = [
+  { id: "mint_tea_delivery", icon: "🫖", giverId: "kerem", targetId: "ibrahim", targetZone: "courtyard", rewardGold: 38, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "olive_figs", icon: "🫒", giverId: "sami", targetId: "fatimah", targetZone: "courtyard", rewardGold: 36, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "library_manuscript", icon: "📚", giverId: "salma", targetId: "selim", targetZone: "studio", rewardGold: 42, rewardAdab: 2, rewardBarakah: 6, rewardXp: 18 },
+  { id: "sadaqah_parcel", icon: "📦", giverId: "aisha", targetId: "mustafa", targetZone: "mosque", rewardGold: 40, rewardAdab: 4, rewardBarakah: 8, rewardXp: 18 },
+  { id: "ceramic_cups", icon: "🏺", giverId: "hassan", targetId: "kerem", targetZone: "cafe", rewardGold: 44, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "calligraphy_scroll", icon: "✒️", giverId: "zainab", targetId: "abdullah", targetZone: "mosque", rewardGold: 48, rewardAdab: 4, rewardBarakah: 8, rewardXp: 18 },
+  { id: "herb_bouquet", icon: "🌿", giverId: "hana", targetId: "nadia", targetZone: "cafe", rewardGold: 36, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "seaside_sketch", icon: "🖌️", giverId: "yasmin", targetId: "layla", targetZone: "courtyard", rewardGold: 38, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "medical_kit", icon: "🩺", giverId: "yusuf", targetId: "murat", targetZone: "harbor", rewardGold: 45, rewardAdab: 4, rewardBarakah: 7, rewardXp: 18 },
+  { id: "linen_swatch", icon: "🧵", giverId: "safiyya", targetId: "noor", targetZone: "studio", rewardGold: 42, rewardAdab: 3, rewardBarakah: 5, rewardXp: 16 },
+  { id: "blueprint_draft", icon: "📐", giverId: "tariq", targetId: "hassan", targetZone: "bazaar", rewardGold: 46, rewardAdab: 3, rewardBarakah: 6, rewardXp: 18 },
+  { id: "eid_dates", icon: "🌴", giverId: "bilal", targetId: "khadijah", targetZone: "mosque", rewardGold: 40, rewardAdab: 4, rewardBarakah: 7, rewardXp: 18 }
+];
+
+// 6 Rotating Authentic Friday Jumu'ah Khutbah Themes
+export const JUMUAH_KHUTBAHS = [
+  { id: "shukr", icon: "🌅" },
+  { id: "neighbors", icon: "🤝" },
+  { id: "honest_rizq", icon: "⚖️" },
+  { id: "family_ties", icon: "🏡" },
+  { id: "tawakkul", icon: "🌿" },
+  { id: "service", icon: "✨" }
+];
+
+
+// Distinct Regional Heritage Sprites (Facial Features + Regional Modest Attire for all 9 Heritages)
+export const HERITAGE_SPRITE_MAP = {
+  arab: { f: "sprite_f_emerald", m: "sprite_m_royal" },
+  turkish: { f: "sprite_f_sapphire", m: "sprite_m_indigo" },
+  east_asian: { f: "sprite_h_f_east_asian", m: "sprite_h_m_east_asian" },
+  southeast_asian: { f: "sprite_h_f_southeast_asian", m: "sprite_h_m_southeast_asian" },
+  south_asian: { f: "sprite_h_f_south_asian", m: "sprite_h_m_south_asian" },
+  african: { f: "sprite_h_f_african", m: "sprite_h_m_african" },
+  persian: { f: "sprite_h_f_persian", m: "sprite_h_m_persian" },
+  central_asian: { f: "sprite_h_f_persian", m: "sprite_h_m_persian" },
+  european: { f: "sprite_h_f_european", m: "sprite_h_m_european" }
+};
+
+// v6.1 simplified Character Creation: 5 skin-tone / look presets (no country names, no flags)
+export const LOOK_PRESETS = [
+  { id: "fair", skin: "#f3cdb4", f: "sprite_h_f_european", m: "sprite_h_m_european" },
+  { id: "ivory", skin: "#f0c9ad", f: "sprite_h_f_east_asian", m: "sprite_h_m_east_asian" },
+  { id: "olive", skin: "#dfb08c", f: "sprite_h_f_persian", m: "sprite_h_m_persian" },
+  { id: "tan", skin: "#cc966e", f: "sprite_h_f_southeast_asian", m: "sprite_h_m_southeast_asian" },
+  { id: "deep", skin: "#7a4b32", f: "sprite_h_f_african", m: "sprite_h_m_african" }
+];
+
+const LEGACY_LOOK_MAP = {
+  european: "fair",
+  east_asian: "ivory",
+  persian: "olive", central_asian: "olive", turkish: "olive", arab: "olive",
+  south_asian: "tan", southeast_asian: "tan",
+  african: "deep"
+};
+
+export function normalizeLookPreset(id) {
+  if (LOOK_PRESETS.some((p) => p.id === id)) return id;
+  return LEGACY_LOOK_MAP[id] || "olive";
+}

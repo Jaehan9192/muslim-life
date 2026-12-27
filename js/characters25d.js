@@ -1,5 +1,5 @@
 // Muslim Life v5.1 — Studio-Grade Live2D-Style 60fps Illustrated Sprites, Companions & Painterly Home Decor
-import { HERITAGES, OUTFITS, SPRITE_OUTFIT_MAP } from "./data.js";
+import { HERITAGES, OUTFITS, SPRITE_OUTFIT_MAP, HERITAGE_SPRITE_MAP, LOOK_PRESETS, normalizeLookPreset } from "./data.js";
 
 const SPRITE_FILES = [
   "sprite_f_emerald",
@@ -13,7 +13,19 @@ const SPRITE_FILES = [
   "sprite_horse_chestnut",
   "sprite_cat",
   "sprite_npc_merchant",
-  "sprite_npc_scholar"
+  "sprite_npc_scholar",
+  "sprite_h_f_east_asian",
+  "sprite_h_m_east_asian",
+  "sprite_h_f_southeast_asian",
+  "sprite_h_m_southeast_asian",
+  "sprite_h_f_south_asian",
+  "sprite_h_m_south_asian",
+  "sprite_h_f_african",
+  "sprite_h_m_african",
+  "sprite_h_f_persian",
+  "sprite_h_m_persian",
+  "sprite_h_f_european",
+  "sprite_h_m_european"
 ];
 
 const SPRITE_CACHE = {};
@@ -77,12 +89,18 @@ function getPrayerLighting(prayerId) {
   }
 }
 
-function resolveCharacterSpriteKey(gender, outfitId, npcId, isElder) {
+function resolveCharacterSpriteKey(gender, outfitId, npcId, isElder, heritageId = "arab") {
   if (npcId === "merchant" || npcId === "barista") return "sprite_npc_merchant";
   if (npcId === "elder" || npcId === "imam" || npcId === "mentor" || isElder) return "sprite_npc_scholar";
   if (npcId === "scholar") return gender === "female" ? "sprite_f_sapphire" : "sprite_npc_scholar";
   if (npcId === "volunteer") return "sprite_f_emerald";
   if (npcId === "sailor") return "sprite_m_indigo";
+  // Starter outfits showcase the chosen skin-tone / look preset (distinct face & features).
+  const starterOutfits = new Set(["emerald_oasis", "indigo_linen"]);
+  if (!npcId && starterOutfits.has(outfitId)) {
+    const preset = LOOK_PRESETS.find((p) => p.id === normalizeLookPreset(heritageId));
+    if (preset) return gender === "female" ? preset.f : preset.m;
+  }
   const mapping = SPRITE_OUTFIT_MAP[outfitId] || SPRITE_OUTFIT_MAP.emerald_oasis;
   return gender === "female" ? mapping.f : mapping.m;
 }
@@ -115,13 +133,14 @@ export function drawCharacter25D(ctx, opts) {
     x, y, scale = 1, facing = 1, walkPhase = 0, isWalking = false,
     time = 0, gender = "female", heritageId = "arab", outfitId = "emerald_oasis",
     mood = "happy", nameTag = "", badge = "", isElder = false, isPlayer = false,
-    npcId = null, prayerId = "maghrib", inMirror = false
+    npcId = null, prayerId = "maghrib", inMirror = false,
+    spriteKeyOverride = null, tintFilter = "", hasErrand = false
   } = opts;
 
   const s = scale;
   const o = getOutfit(outfitId);
   const mapping = SPRITE_OUTFIT_MAP[outfitId] || SPRITE_OUTFIT_MAP.emerald_oasis;
-  const spriteKey = resolveCharacterSpriteKey(gender, outfitId, npcId, isElder);
+  const spriteKey = spriteKeyOverride || resolveCharacterSpriteKey(gender, outfitId, npcId, isElder, heritageId);
   const img = getSprite(spriteKey);
   const light = inMirror ? { filter: "brightness(1.04) saturate(1.05)", rim: "rgba(255, 224, 140, 0.26)", nightGlow: 0.1 } : getPrayerLighting(prayerId);
 
@@ -178,6 +197,7 @@ export function drawCharacter25D(ctx, opts) {
     const filters = [];
     if (light.filter && light.filter !== "none") filters.push(light.filter);
     if (mapping.filter && !npcId) filters.push(mapping.filter);
+    if (tintFilter) filters.push(tintFilter);
     if (filters.length) ctx.filter = filters.join(" ");
 
     // Draw anchored cleanly at bottom-center (feet at y = +2*s)
@@ -238,15 +258,15 @@ export function drawCharacter25D(ctx, opts) {
   }
 
   // 6. Interactive NPC Quest Badge bobbing above head
-  if (badge && !inMirror) {
+  if ((badge || hasErrand) && !inMirror) {
     ctx.save();
-    const by = -targetH - 20 * s + Math.sin(time * 3.8) * 4 * s;
+    const by = -targetH - (nameTag ? 34 : 20) * s + Math.sin(time * 3.8) * 4 * s;
     const br = 14.5 * s;
     const bg = ctx.createRadialGradient(0, by - 3 * s, 2, 0, by, br);
     bg.addColorStop(0, "#243b6b");
     bg.addColorStop(1, "#0f1b38");
     ctx.fillStyle = bg;
-    ctx.strokeStyle = "#f7d478";
+    ctx.strokeStyle = hasErrand ? "#ffdf6b" : "#f7d478";
     ctx.lineWidth = 1.8 * s;
     ctx.beginPath();
     ctx.arc(0, by, br, 0, Math.PI * 2);
@@ -255,7 +275,7 @@ export function drawCharacter25D(ctx, opts) {
     ctx.font = `${Math.round(14 * s)}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(badge, 0, by + 1);
+    ctx.fillText(hasErrand ? "📜" : badge, 0, by + 1);
     ctx.restore();
   }
 

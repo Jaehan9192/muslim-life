@@ -2,7 +2,9 @@
 import {
   ZONES, PRAYER_TIMES, HERITAGES, OUTFITS, HOME_DECOR,
   PROSPECTS, PARENTING_MILESTONES,
-  CAFE_MENU, HARBOR_REFLECTIONS, CHARITY_PROJECTS, CAREER_TIERS, STUDIO_PROJECTS
+  CAFE_MENU, HARBOR_REFLECTIONS, CHARITY_PROJECTS, CAREER_TIERS, STUDIO_PROJECTS,
+  TOWNSPEOPLE, DAILY_ERRANDS, WEEKDAYS, JUMUAH_KHUTBAHS,
+  getWeekdayIndex, isJumuahDay, daysUntilJumuah, getFriendshipLevel, LOOK_PRESETS, normalizeLookPreset
 } from "./data.js";
 import { LANGUAGES, createTranslator } from "./i18n.js";
 import { audio } from "./audio.js";
@@ -18,7 +20,7 @@ function defaultState() {
     sfx: false,
     name: "자이드",
     gender: "male",
-    heritage: "arab",
+    heritage: "olive",
     outfit: "emerald_oasis",
     ownedOutfits: ["emerald_oasis", "indigo_linen"],
     ownedDecor: ["persian_carpet", "brass_lamp"],
@@ -31,6 +33,16 @@ function defaultState() {
     harborWalks: 0, // Maghrib iconic Aladdin sunset
     age: 17,
     day: 1,
+    totalDays: 1,
+    friendships: {},
+    greetedToday: [],
+    giftedToday: [],
+    activeErrands: [],
+    completedErrandsCount: 0,
+    jumuahStreak: 0,
+    jumuahDoneDay: -1,
+    jumuahPrep: { ghusl: false, kahf: false, salawat: false },
+    jumuahChoice: 1,
     gold: 160,
     energy: 100,
     barakah: 15,
@@ -43,19 +55,56 @@ function defaultState() {
   };
 }
 
+function pickDailyErrands(seedDay = 1) {
+  const start = ((Math.max(1, seedDay) - 1) * 3) % DAILY_ERRANDS.length;
+  const picked = [];
+  for (let i = 0; i < 4; i++) {
+    const e = DAILY_ERRANDS[(start + i * 3) % DAILY_ERRANDS.length];
+    picked.push({ id: e.id, accepted: false, completed: false });
+  }
+  return picked;
+}
+
+function addFriendshipXp(npcId, amount) {
+  if (!state.friendships) state.friendships = {};
+  const prev = state.friendships[npcId] || 0;
+  state.friendships[npcId] = Math.min(100, prev + amount);
+}
+
+function hasActiveErrandForNpc(npcId) {
+  if (!Array.isArray(state.activeErrands)) return false;
+  return state.activeErrands.some((ae) => {
+    if (ae.completed) return false;
+    const def = DAILY_ERRANDS.find((d) => d.id === ae.id);
+    if (!def) return false;
+    return (!ae.accepted && def.giverId === npcId) || (ae.accepted && def.targetId === npcId);
+  });
+}
+
 let state = loadState();
 const t = createTranslator(() => state.lang);
 
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultState();
+    if (!raw) {
+      const fresh = defaultState();
+      fresh.activeErrands = pickDailyErrands(1);
+      return fresh;
+    }
     const parsed = JSON.parse(raw);
-    return {
+    const merged = {
       ...defaultState(),
       ...parsed,
-      stats: { ...defaultState().stats, ...(parsed.stats || {}) }
+      stats: { ...defaultState().stats, ...(parsed.stats || {}) },
+      friendships: { ...(parsed.friendships || {}) },
+      jumuahPrep: { ...defaultState().jumuahPrep, ...(parsed.jumuahPrep || {}) }
     };
+    merged.heritage = normalizeLookPreset(merged.heritage);
+    if (!Array.isArray(merged.activeErrands) || merged.activeErrands.length === 0) {
+      merged.activeErrands = pickDailyErrands(merged.totalDays || 1);
+    }
+    return merged;
   } catch {
     return defaultState();
   }
@@ -98,6 +147,15 @@ function spendEnergy(amount) {
 
 function advanceDay(steps = 1) {
   state.day += steps;
+  state.totalDays = (state.totalDays || 1) + steps;
+  state.greetedToday = [];
+  state.giftedToday = [];
+  state.activeErrands = pickDailyErrands(state.totalDays);
+  if (isJumuahDay(state.totalDays) && state.jumuahDoneDay !== state.totalDays) {
+    state.jumuahPrep = { ghusl: false, kahf: false, salawat: false };
+    state.jumuahChoice = 1;
+    showToast(t("jumuahBanner"));
+  }
   if (state.day > 30) {
     state.day = 1;
     state.age += 1;
@@ -105,6 +163,7 @@ function advanceDay(steps = 1) {
     engine?.triggerCelebration();
     showToast(t("eidFestival") + " " + t("ageUpMsg"));
   }
+  engine?._syncNpcRuntime?.(false);
 }
 
 function renderTitleScreen() {
@@ -139,6 +198,19 @@ function renderHUD() {
   const dayStr = state.day === 30 ? `🌙 ${t("eidFestival")}` : `🌙 ${t("ramadanLabel")} ${state.day}${t("dayLabel")}`;
   $("hudDay").textContent = dayStr;
 
+  const wdIdx = getWeekdayIndex(state.totalDays || 1);
+  const wd = WEEKDAYS[wdIdx];
+  const wdEl = $("hudWeekday");
+  if (wdEl) {
+    wdEl.textContent = t("weekday_" + wd.id);
+    wdEl.classList.toggle("jumuah-pill", wd.isJumuah);
+  }
+  const jBanner = $("jumuahBanner");
+  if (jBanner) {
+    jBanner.textContent = t("jumuahBanner");
+    jBanner.classList.toggle("hidden", !wd.isJumuah);
+  }
+
   const prayer = PRAYER_TIMES[state.prayerIndex] || PRAYER_TIMES[3];
   $("btnPrayerToggle").textContent = `${prayer.icon} ${t("prayer_" + prayer.id)}`;
 
@@ -156,6 +228,8 @@ function renderHUD() {
   $("lblRizq").textContent = t("statRizq");
   $("walkHint").textContent = t("tapToWalkHint");
   if ($("lblWorldMap")) $("lblWorldMap").textContent = t("btnWorldMap");
+  if ($("lblResidents")) $("lblResidents").textContent = t("btnResidents");
+  if ($("valResidentsCount")) $("valResidentsCount").textContent = String(TOWNSPEOPLE.length);
 
   // Zone Action Bar
   const actionsEl = $("zoneActions");
@@ -190,12 +264,13 @@ function renderHUD() {
     actions.push({ id: "studio", icon: "🏛️", label: t("actionStudio") });
     actions.push({ id: "wardrobe", icon: "👘", label: t("actionWardrobe") });
   } else if (z === "mosque") {
+    actions.push({ id: "jumuah", icon: "🕌", label: t("actionJumuah"), highlight: isJumuahDay(state.totalDays || 1) });
     actions.push({ id: "nikah", icon: "💍", label: t("actionNikah") });
     actions.push({ id: "madrasa", icon: "📿", label: t("actionMadrasa") });
   }
 
   actionsEl.innerHTML = actions.map((a) => `
-    <button class="action-pill" data-action="${a.id}">
+    <button class="action-pill ${a.highlight ? "jumuah-action" : ""}" data-action="${a.id}">
       <span>${a.icon}</span>
       <span>${a.label}</span>
     </button>
@@ -232,6 +307,8 @@ function triggerAction(actionId) {
     case "cook": openCookModal(); break;
     case "bazaar": openBazaarModal(); break;
     case "madrasa": openMadrasaModal(); break;
+    case "jumuah": openJumuahModal(); break;
+    case "residents": openResidentsModal(); break;
     case "nikah": openNikahModal(); break;
     case "cafe": openCafeModal(); break;
     case "harbor": openHarborModal(); break;
@@ -260,6 +337,8 @@ function triggerAction(actionId) {
     case "ageUp":
       state.age += 1;
       state.day = Math.min(30, state.day + 5);
+      state.totalDays = (state.totalDays || 1) + 5;
+      state.activeErrands = pickDailyErrands(state.totalDays);
       state.stats.deen += 3;
       state.stats.ilm += 3;
       state.stats.adab += 3;
@@ -300,7 +379,7 @@ function openSetupModal() {
   const temp = {
     name: state.name || (state.lang === "ko" ? "자이드" : "Zaid"),
     gender: state.gender || "male",
-    heritage: state.heritage || "arab",
+    heritage: normalizeLookPreset(state.heritage || "olive"),
     outfit: "emerald_oasis"
   };
 
@@ -320,12 +399,12 @@ function openSetupModal() {
             <button class="tab-pill ${temp.gender === "female" ? "active" : ""}" data-g="female">🧕 ${t("genderFemale")}</button>
           </div>
 
-          <label class="field-label">${t("setupHeritage")}</label>
-          <div class="heritage-grid">
-            ${HERITAGES.map((h) => `
-              <button class="heritage-btn ${temp.heritage === h.id ? "active" : ""}" data-h="${h.id}">
-                <span class="skin-dot" style="background:${h.skin}"></span>
-                <span>${t("heritage_" + h.id)}</span>
+          <label class="field-label">${t("setupLook")}</label>
+          <div class="look-preset-row" role="group" aria-label="${t("setupLook")}">
+            ${LOOK_PRESETS.map((p, idx) => `
+              <button class="look-preset-btn ${normalizeLookPreset(temp.heritage) === p.id ? "active" : ""}" data-look="${p.id}" type="button" aria-label="${t("look_" + p.id)}" title="${t("look_" + p.id)}">
+                <span class="look-swatch" style="background:${p.skin}"></span>
+                <span class="look-name">${t("look_" + p.id)}</span>
               </button>
             `).join("")}
           </div>
@@ -353,8 +432,8 @@ function openSetupModal() {
     document.querySelectorAll("[data-g]").forEach((b) => {
       b.onclick = () => { temp.gender = b.dataset.g; audio.tap(); renderSetup(); };
     });
-    document.querySelectorAll("[data-h]").forEach((b) => {
-      b.onclick = () => { temp.heritage = b.dataset.h; audio.tap(); renderSetup(); };
+    document.querySelectorAll("[data-look]").forEach((b) => {
+      b.onclick = () => { temp.heritage = b.dataset.look; audio.tap(); renderSetup(); };
     });
     document.querySelectorAll("[data-o]").forEach((b) => {
       b.onclick = () => { temp.outfit = b.dataset.o; audio.tap(); renderSetup(); };
@@ -368,6 +447,7 @@ function openSetupModal() {
       fresh.gender = temp.gender;
       fresh.heritage = temp.heritage;
       fresh.outfit = temp.outfit;
+      fresh.activeErrands = pickDailyErrands(1);
       state = fresh;
       saveState();
       closeModal();
@@ -1022,6 +1102,382 @@ function openStudioModal() {
   render();
 }
 
+
+// ===== v6.1 NPC Conversation Card (Friendship Lv 1-5 + Daily Errands) =====
+function openNpcModal(npc) {
+  if (!npc) return;
+  const render = () => {
+    const xp = (state.friendships && state.friendships[npc.id]) || 0;
+    const lv = getFriendshipLevel(xp);
+    const stars = "★".repeat(lv) + "☆".repeat(5 - lv);
+    const greeted = (state.greetedToday || []).includes(npc.id);
+    const gifted = (state.giftedToday || []).includes(npc.id);
+    const isFri = isJumuahDay(state.totalDays || 1);
+
+    // Find any active daily errand involving this NPC
+    const errandEntry = (state.activeErrands || []).find((ae) => {
+      if (ae.completed) return false;
+      const def = DAILY_ERRANDS.find((d) => d.id === ae.id);
+      if (!def) return false;
+      return def.giverId === npc.id || (ae.accepted && def.targetId === npc.id);
+    });
+    const errandDef = errandEntry ? DAILY_ERRANDS.find((d) => d.id === errandEntry.id) : null;
+
+    let errandHtml = "";
+    if (errandEntry && errandDef) {
+      if (!errandEntry.accepted && errandDef.giverId === npc.id) {
+        errandHtml = `
+          <div class="errand-box">
+            <h4>${t("errandSectionTitle")} · ${errandDef.icon} ${t("errand_" + errandDef.id + "_title")}</h4>
+            <p>${t("errand_" + errandDef.id + "_desc")}</p>
+            <div class="errand-reward-chips">
+              <span>🪙 +${errandDef.rewardGold}</span>
+              <span>✨ +${errandDef.rewardBarakah}</span>
+              <span>💛 +${errandDef.rewardAdab} ${t("statAdab")}</span>
+              <span>★ +${errandDef.rewardXp} XP</span>
+            </div>
+            <button class="btn-gold full-w" id="btnAcceptErrand" type="button">${t("errandAcceptBtn")}</button>
+          </div>
+        `;
+      } else if (errandEntry.accepted && errandDef.targetId === npc.id) {
+        errandHtml = `
+          <div class="errand-box">
+            <h4>${t("errandSectionTitle")} · ${errandDef.icon} ${t("errand_" + errandDef.id + "_title")}</h4>
+            <p>${t("errand_" + errandDef.id + "_desc")}</p>
+            <div class="errand-reward-chips">
+              <span>🪙 +${errandDef.rewardGold}</span>
+              <span>✨ +${errandDef.rewardBarakah}</span>
+              <span>💛 +${errandDef.rewardAdab} ${t("statAdab")}</span>
+              <span>★ +${errandDef.rewardXp} XP</span>
+            </div>
+            <button class="btn-gold full-w" id="btnDeliverErrand" type="button">${t("errandDeliverBtn")}</button>
+          </div>
+        `;
+      } else if (errandEntry.accepted && errandDef.giverId === npc.id) {
+        errandHtml = `
+          <div class="errand-box">
+            <h4>${errandDef.icon} ${t("errand_" + errandDef.id + "_title")}</h4>
+            <p>${t("errandInProgressHint")} <strong>${t("npc_name_" + errandDef.targetId)}</strong> (${t("zone_" + errandDef.targetZone)})</p>
+            <button class="btn-outline full-w" id="btnGoErrandTarget" type="button">🚶 ${t("errandGoTargetBtn")}</button>
+          </div>
+        `;
+      }
+    }
+
+    const serviceMap = {
+      open_cafe: { label: t("actionCafe"), fn: () => openCafeModal() },
+      open_bazaar: { label: t("actionBazaar"), fn: () => openBazaarModal() },
+      open_madrasa: { label: t("actionMadrasa"), fn: () => openMadrasaModal() },
+      open_harbor: { label: t("actionHarbor"), fn: () => openHarborModal() },
+      open_charity: { label: t("actionCharity"), fn: () => openCharityModal() },
+      open_studio: { label: t("actionStudio"), fn: () => openStudioModal() },
+      open_nikah: { label: t("actionNikah"), fn: () => openNikahModal() },
+      open_jumuah: { label: t("actionJumuah"), fn: () => openJumuahModal() }
+    };
+    const svc = npc.action ? serviceMap[npc.action] : null;
+    const greetingText = isFri ? `${t("ambient_fri_1")} ${t("npc_greet_" + npc.id)}` : t("npc_greet_" + npc.id);
+
+    openModal(`${npc.badge || "✨"} ${t("npc_name_" + npc.id)}`, `
+      <div class="npc-card-header">
+        <div class="npc-avatar-badge">${npc.badge || "✨"}</div>
+        <div class="npc-meta">
+          <h3>${t("npc_name_" + npc.id)}</h3>
+          <div class="npc-role-line">${t("npc_role_" + npc.id)} · ${t("zone_" + npc.zone)}</div>
+          <div class="friendship-row">
+            <span>${t("friendshipLabel")} Lv.${lv} ${stars}</span>
+            <div class="friendship-bar"><div class="friendship-fill" style="width:${Math.min(100, xp)}%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="npc-speech-box">“${greetingText}”</div>
+      ${npc.isProspect ? `<p class="npc-respect-note">🤍 ${t("prospectRespectNote")}</p>` : ""}
+      ${errandHtml}
+      <div class="npc-action-grid">
+        <button class="btn-gold" id="btnNpcGreet" type="button" ${greeted ? "disabled" : ""}>${greeted ? t("btnGreetDone") : t("btnGreetSalam")}</button>
+        <button class="btn-outline" id="btnNpcGift" type="button" ${gifted ? "disabled" : ""}>${gifted ? t("btnShareTeaDone") : t("btnShareTea")}</button>
+      </div>
+      ${svc ? `<button class="btn-outline full-w" id="btnNpcService" type="button">${npc.badge} ${svc.label} — ${t("btnOpenService")}</button>` : ""}
+    `);
+
+    const greetBtn = $("btnNpcGreet");
+    if (greetBtn && !greeted) {
+      greetBtn.onclick = () => {
+        audio.sparkle();
+        state.greetedToday = [...(state.greetedToday || []), npc.id];
+        addFriendshipXp(npc.id, 10);
+        state.stats.adab += 1;
+        state.barakah += 1;
+        saveState();
+        renderHUD();
+        showToast(t("greetToast"));
+        render();
+      };
+    }
+
+    const giftBtn = $("btnNpcGift");
+    if (giftBtn && !gifted) {
+      giftBtn.onclick = () => {
+        if (state.gold < 15) {
+          audio.softWarn();
+          showToast(t("notEnoughGold"));
+          return;
+        }
+        audio.celebrate();
+        state.gold -= 15;
+        state.giftedToday = [...(state.giftedToday || []), npc.id];
+        addFriendshipXp(npc.id, 15);
+        state.stats.adab += 1;
+        state.barakah += 2;
+        saveState();
+        renderHUD();
+        showToast(t("giftToast"));
+        render();
+      };
+    }
+
+    if ($("btnAcceptErrand") && errandEntry) {
+      $("btnAcceptErrand").onclick = () => {
+        audio.sparkle();
+        errandEntry.accepted = true;
+        saveState();
+        showToast(t("errandAcceptedToast"));
+        render();
+      };
+    }
+
+    if ($("btnDeliverErrand") && errandEntry && errandDef) {
+      $("btnDeliverErrand").onclick = () => {
+        audio.celebrate();
+        errandEntry.completed = true;
+        state.completedErrandsCount = (state.completedErrandsCount || 0) + 1;
+        state.gold += errandDef.rewardGold;
+        state.stats.adab += errandDef.rewardAdab;
+        state.barakah += errandDef.rewardBarakah;
+        addFriendshipXp(errandDef.giverId, errandDef.rewardXp);
+        addFriendshipXp(errandDef.targetId, errandDef.rewardXp);
+        engine?.triggerCelebration();
+        saveState();
+        renderHUD();
+        showToast(t("errandCompletedToast"));
+        render();
+      };
+    }
+
+    if ($("btnGoErrandTarget") && errandDef) {
+      $("btnGoErrandTarget").onclick = () => {
+        audio.tap();
+        state.zone = errandDef.targetZone;
+        engine?.setZone(state.zone);
+        saveState();
+        closeModal();
+        renderHUD();
+      };
+    }
+
+    if ($("btnNpcService") && svc) {
+      $("btnNpcService").onclick = () => {
+        audio.tap();
+        svc.fn();
+      };
+    }
+  };
+  render();
+}
+
+// ===== v6.1 Residents Directory Modal (All 32 Living Townspeople) =====
+function openResidentsModal() {
+  let activeFilter = "all";
+  const publicZones = ["courtyard", "cafe", "bazaar", "madrasa", "garden", "harbor", "charity", "studio", "mosque"];
+
+  const render = () => {
+    const friendsCount = TOWNSPEOPLE.filter((n) => ((state.friendships && state.friendships[n.id]) || 0) > 0).length;
+    const activeErrandCount = (state.activeErrands || []).filter((e) => !e.completed).length;
+    const list = activeFilter === "all" ? TOWNSPEOPLE : TOWNSPEOPLE.filter((n) => n.zone === activeFilter);
+
+    openModal(t("residentsTitle"), `
+      <p class="modal-sub">${t("residentsSub")}</p>
+      <div class="residents-summary">
+        <span class="res-stat-pill">👥 <strong>${TOWNSPEOPLE.length}</strong></span>
+        <span class="res-stat-pill">💛 ${t("residentsStatsFriends")}: <strong>${friendsCount} / ${TOWNSPEOPLE.length}</strong></span>
+        <span class="res-stat-pill">📜 ${t("residentsStatsErrands")}: <strong>${activeErrandCount}</strong></span>
+      </div>
+      <div class="res-filter-row">
+        <button class="tab-pill ${activeFilter === "all" ? "active" : ""}" data-rfilter="all" type="button">${t("residentsFilterAll")}</button>
+        ${publicZones.map((zid) => `
+          <button class="tab-pill ${activeFilter === zid ? "active" : ""}" data-rfilter="${zid}" type="button">${ZONES[zid].icon} ${t("zone_" + zid)}</button>
+        `).join("")}
+      </div>
+      <div class="residents-grid">
+        ${list.map((n) => {
+          const xp = (state.friendships && state.friendships[n.id]) || 0;
+          const lv = getFriendshipLevel(xp);
+          const stars = "★".repeat(lv) + "☆".repeat(5 - lv);
+          const hasErr = hasActiveErrandForNpc(n.id);
+          return `
+            <div class="resident-card ${hasErr ? "has-errand" : ""}" data-resident-id="${n.id}">
+              <div class="resident-top">
+                <div class="resident-ico">${n.badge}</div>
+                <div>
+                  <div class="resident-name">${t("npc_name_" + n.id)}</div>
+                  <div class="resident-role">${t("npc_role_" + n.id)}</div>
+                </div>
+              </div>
+              <div class="resident-tags">
+                <span class="res-tag">${ZONES[n.zone].icon} ${t("zone_" + n.zone)}</span>
+                ${hasErr ? `<span class="res-tag errand">${t("residentsErrandTag")}</span>` : ""}
+                ${n.isProspect ? `<span class="res-tag prospect">${t("residentsProspectTag")}</span>` : ""}
+              </div>
+              <div class="resident-bottom">
+                <span class="res-stars" title="Lv.${lv}">Lv.${lv} ${stars}</span>
+                <button class="btn-small btn-gold" data-visit-zone="${n.zone}" data-visit-npc="${n.id}" type="button">🚶 ${t("residentsGoBtn")}</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `, "modal-wide");
+
+    document.querySelectorAll("[data-rfilter]").forEach((btn) => {
+      btn.onclick = () => {
+        audio.tap();
+        activeFilter = btn.dataset.rfilter;
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-visit-zone]").forEach((btn) => {
+      btn.onclick = () => {
+        audio.tap();
+        const zid = btn.dataset.visitZone;
+        state.zone = zid;
+        engine?.setZone(zid);
+        saveState();
+        closeModal();
+        renderHUD();
+      };
+    });
+  };
+  render();
+}
+
+// ===== v6.1 Authentic Weekly Friday Jumu'ah Modal =====
+function openJumuahModal() {
+  const render = () => {
+    const totalDays = state.totalDays || 1;
+    const isFri = isJumuahDay(totalDays);
+    const daysLeft = daysUntilJumuah(totalDays);
+    const doneThisFriday = state.jumuahDoneDay === totalDays;
+    const prep = state.jumuahPrep || { ghusl: false, kahf: false, salawat: false };
+    const allPrepped = prep.ghusl && prep.kahf && prep.salawat;
+    const weekIdx = Math.floor((totalDays - 1) / 7) % JUMUAH_KHUTBAHS.length;
+    const khutbah = JUMUAH_KHUTBAHS[weekIdx];
+
+    if (!isFri) {
+      openModal(t("jumuahTitle"), `
+        <p class="modal-sub">${t("jumuahSub")}</p>
+        <div class="jumuah-header-strip">
+          <div>
+            <strong>${t("jumuahCountdownTitle")}</strong>
+            <div style="font-size:22px;color:#fae096;font-weight:800;margin-top:4px;">🕌 ${daysLeft}${t("jumuahCountdownDays")}</div>
+          </div>
+          <span class="jumuah-streak-badge">🔥 ${t("jumuahStreakLabel")}: ${state.jumuahStreak || 0} ${t("jumuahWeeksUnit")}</span>
+        </div>
+        <p class="modal-sub">${t("jumuahCountdownHint")}</p>
+      `);
+      return;
+    }
+
+    openModal(t("jumuahTitle"), `
+      <p class="modal-sub">${t("jumuahSub")}</p>
+      <div class="jumuah-header-strip">
+        <div>
+          <strong style="color:#fae096;">${t("jumuahBanner")}</strong>
+          <div style="font-size:12.5px;color:#d6ebe6;margin-top:3px;">👥 ${t("jumuahCongregantsNote")}</div>
+        </div>
+        <span class="jumuah-streak-badge">🔥 ${t("jumuahStreakLabel")}: ${state.jumuahStreak || 0} ${t("jumuahWeeksUnit")}</span>
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:14.5px;color:#fae096;">${t("jumuahPrepTitle")}</h3>
+      <div class="jumuah-step-list">
+        ${["ghusl", "kahf", "salawat"].map((stepId) => {
+          const checked = !!prep[stepId];
+          return `
+            <button class="jumuah-prep-btn ${checked ? "done" : ""}" data-jprep="${stepId}" type="button" ${doneThisFriday ? "disabled" : ""}>
+              <span>${t("jumuahPrep_" + stepId)}</span>
+              <span>${checked ? "✅" : "⬜"}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+
+      <h3 style="margin:0 0 8px;font-size:14.5px;color:#fae096;">${t("jumuahKhutbahTitle")}</h3>
+      <div class="khutbah-card">
+        <h4>${khutbah.icon} ${t("khutbah_" + khutbah.id + "_title")}</h4>
+        <p>${t("khutbah_" + khutbah.id + "_body")}</p>
+        <div style="font-size:12px;color:#b8d7d0;margin-bottom:8px;">${t("jumuahReflectPrompt")}</div>
+        <div class="khutbah-choices">
+          <button class="khutbah-choice-btn ${state.jumuahChoice === 1 ? "selected" : ""}" data-jchoice="1" type="button" ${doneThisFriday ? "disabled" : ""}>✦ ${t("khutbah_" + khutbah.id + "_c1")}</button>
+          <button class="khutbah-choice-btn ${state.jumuahChoice === 2 ? "selected" : ""}" data-jchoice="2" type="button" ${doneThisFriday ? "disabled" : ""}>✦ ${t("khutbah_" + khutbah.id + "_c2")}</button>
+        </div>
+      </div>
+
+      ${doneThisFriday
+        ? `<div class="jumuah-done-banner">${t("jumuahDoneBanner")}</div>`
+        : `<button class="btn-gold full-w" id="btnCompleteJumuah" type="button">${t("jumuahCompleteBtn")}</button>`
+      }
+    `, "modal-wide");
+
+    document.querySelectorAll("[data-jprep]").forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.jprep;
+        if (state.jumuahPrep[key]) return;
+        audio.sparkle();
+        state.jumuahPrep[key] = true;
+        state.barakah += 2;
+        saveState();
+        renderHUD();
+        showToast(t("jumuahPrepDoneMsg"));
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-jchoice]").forEach((btn) => {
+      btn.onclick = () => {
+        audio.tap();
+        state.jumuahChoice = Number(btn.dataset.jchoice);
+        saveState();
+        render();
+      };
+    });
+
+    if ($("btnCompleteJumuah")) {
+      $("btnCompleteJumuah").onclick = () => {
+        if (!allPrepped) {
+          audio.softWarn();
+          showToast(t("jumuahNeedPrepToast"));
+          return;
+        }
+        audio.celebrate();
+        state.jumuahDoneDay = totalDays;
+        state.jumuahStreak = (state.jumuahStreak || 0) + 1;
+        state.stats.deen += 6;
+        state.stats.adab += 5;
+        state.barakah += 15;
+        // Boost friendship with all 4 Mosque regulars + 6 Friday congregants
+        TOWNSPEOPLE.filter((n) => n.zone === "mosque" || n.fridayCongregant).forEach((n) => {
+          addFriendshipXp(n.id, 8);
+        });
+        engine?.triggerCelebration();
+        saveState();
+        renderHUD();
+        showToast(t("jumuahRewardToast"));
+        render();
+      };
+    }
+  };
+  render();
+}
+
 // Settings & Language Modal
 function openSettingsModal() {
   openModal(t("settingsTitle"), `
@@ -1075,19 +1531,17 @@ function init() {
     onWalk: () => audio.step(),
     onNpcTap: (npc) => {
       audio.tap();
-      engine.showSpeech(t("npc_" + npc.id), npc.x, npc.y);
-      if (npc.action === "open_bazaar") openBazaarModal();
-      else if (npc.action === "open_madrasa") openMadrasaModal();
-      else if (npc.action === "open_nikah") openNikahModal();
-      else if (npc.action === "open_cafe") openCafeModal();
-      else if (npc.action === "open_harbor") openHarborModal();
-      else if (npc.action === "open_charity") openCharityModal();
-      else if (npc.action === "open_studio") openStudioModal();
-      else if (npc.action === "elder_blessing") {
-        state.barakah += 2;
-        saveState();
-        renderHUD();
-      }
+      engine.showSpeech(t("npc_greet_" + npc.id), npc.x, npc.y);
+      openNpcModal(npc);
+    },
+    getNpcName: (npc) => t("npc_name_" + npc.id),
+    hasNpcErrand: (npc) => hasActiveErrandForNpc(npc.id),
+    getAmbientGreeting: (npc, isFri) => {
+      const pool = isFri
+        ? ["ambient_fri_1", "ambient_fri_2", "ambient_fri_3", "ambient_fri_4"]
+        : ["ambient_1", "ambient_2", "ambient_3", "ambient_4", "ambient_5"];
+      const key = pool[Math.floor(Math.random() * pool.length)];
+      return t(key);
     },
     onHorseTap: () => triggerAction("petHorse"),
     onCatTap: () => triggerAction("petCat"),
@@ -1103,7 +1557,7 @@ function init() {
       if (!btn) return;
       if (target) {
         $("interactIcon").textContent = target.badge || "✨";
-        $("interactLabel").textContent = t("btnInteract");
+        $("interactLabel").textContent = target.kind === "npc" && target.npc ? t("npc_name_" + target.npc.id) : t("btnInteract");
         btn.classList.remove("hidden");
       } else {
         btn.classList.add("hidden");
@@ -1135,26 +1589,65 @@ function init() {
   };
   $("btnSettings").onclick = () => { audio.tap(); openSettingsModal(); };
   if ($("btnWorldMap")) $("btnWorldMap").onclick = () => { audio.tap(); openWorldMapModal(); };
+  if ($("btnResidents")) $("btnResidents").onclick = () => { audio.tap(); openResidentsModal(); };
+  const goJumuah = () => {
+    audio.tap();
+    state.zone = "mosque";
+    engine?.setZone("mosque");
+    saveState();
+    renderHUD();
+    openJumuahModal();
+  };
+  if ($("hudWeekday")) $("hudWeekday").onclick = goJumuah;
+  if ($("jumuahBanner")) $("jumuahBanner").onclick = goJumuah;
   if ($("btnInteract")) $("btnInteract").onclick = () => { engine?.interactNearby(); };
 
-  // Wire ergonomic 4-Way Arrow D-Pad
-  document.querySelectorAll("#dpad-controls [data-dir]").forEach((btn) => {
-    const dir = btn.dataset.dir;
-    const startMove = (e) => {
+  // Wire 360° Smooth Analog Thumb Joystick (Pointer/Touch with setPointerCapture)
+  const joyZone = $("joystick-zone");
+  const joyKnob = $("joystick-knob");
+  if (joyZone && joyKnob) {
+    let joyPointerId = null;
+    const maxR = 36;
+    const updateJoy = (clientX, clientY) => {
+      const r = joyZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      engine?.setJoystickVector(dx / maxR, dy / maxR);
+    };
+    const resetJoy = () => {
+      joyPointerId = null;
+      joyZone.classList.remove("active");
+      joyKnob.style.transform = "translate3d(0, 0, 0)";
+      engine?.setJoystickVector(0, 0);
+    };
+    joyZone.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      btn.classList.add("pressed");
-      engine?.setMoveDir(dir, true);
-    };
-    const stopMove = (e) => {
-      if (e) e.preventDefault();
-      btn.classList.remove("pressed");
-      engine?.setMoveDir(dir, false);
-    };
-    btn.addEventListener("pointerdown", startMove);
-    btn.addEventListener("pointerup", stopMove);
-    btn.addEventListener("pointerleave", stopMove);
-    btn.addEventListener("pointercancel", stopMove);
-  });
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture?.(e.pointerId);
+      joyZone.classList.add("active");
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointermove", (e) => {
+      if (joyPointerId !== e.pointerId) return;
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointerup", (e) => {
+      if (joyPointerId !== e.pointerId) return;
+      e.preventDefault();
+      resetJoy();
+    });
+    joyZone.addEventListener("pointercancel", () => resetJoy());
+  }
   $("modalClose").onclick = () => { audio.tap(); closeModal(); };
   $("gameModal").onclick = (e) => {
     if (e.target === $("gameModal")) closeModal();
@@ -1171,11 +1664,21 @@ if (document.readyState === "loading") window.addEventListener("DOMContentLoaded
 window.__ML_DEBUG__ = {
   getState: () => state,
   getEngine: () => engine,
+  openSetup: () => openSetupModal(),
   openWardrobe: () => openWardrobeModal(),
   openDecor: () => openDecorModal(),
   openCook: () => openCookModal(),
   openBazaar: () => openBazaarModal(),
   openMadrasa: () => openMadrasaModal(),
   openNikah: () => openNikahModal(),
+  openResidents: () => openResidentsModal(),
+  openJumuah: () => openJumuahModal(),
+  openNpc: (id) => {
+    const npc = TOWNSPEOPLE.find((n) => n.id === id);
+    if (npc) openNpcModal(npc);
+  },
+  advanceDay: (n = 1) => { advanceDay(n); saveState(); renderHUD(); },
+  setZone: (zid) => { state.zone = zid; engine?.setZone(zid); saveState(); renderHUD(); },
+  setLang: (lang) => { state.lang = lang; applyLangDirection(); saveState(); renderAll(); },
   closeModal
 };

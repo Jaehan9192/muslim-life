@@ -1,3 +1,4 @@
+import { STRINGS_V61 } from "./i18n_v61.js";
 // Muslim Life v5 — Complete 6-Language i18n (ko, en, id, bn, ur RTL, ar RTL)
 
 export const LANGUAGES = [
@@ -1601,8 +1602,14 @@ for (const [lang, dict] of Object.entries(V6_OVERRIDES)) {
 }
 
 export function createTranslator(langRef) {
-  return function t(key) {
-    const lang = langRef() || "ko";
-    return (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || STRINGS.ko[key] || key;
+  return (key) => {
+    const lang = typeof langRef === "function" ? langRef() : langRef;
+    const v61 = STRINGS_V61[lang];
+    if (v61 && v61[key] !== undefined) return v61[key];
+    const base = STRINGS[lang] || STRINGS.en;
+    if (base && base[key] !== undefined) return base[key];
+    if (STRINGS_V61.en && STRINGS_V61.en[key] !== undefined) return STRINGS_V61.en[key];
+    if (STRINGS.en && STRINGS.en[key] !== undefined) return STRINGS.en[key];
+    return key;
   };
 }

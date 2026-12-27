@@ -1,5 +1,5 @@
 // Muslim Life v5 — 60fps Animated 2.5D Hybrid World Engine & Wardrobe Mirror Renderer
-import { ZONES, PRAYER_TIMES, HOME_DECOR } from "./data.js";
+import { ZONES, PRAYER_TIMES, HOME_DECOR, TOWNSPEOPLE, isJumuahDay } from "./data.js";
 import {
   drawCharacter25D,
   drawArabianHorse,
@@ -20,6 +20,12 @@ export class Engine25D {
     this.zoneFade = 1;
     this.prayerIndex = 2; // Start at sunlit Istanbul/Marrakech golden afternoon (Asr)!
     this.moveInput = { up: false, down: false, left: false, right: false };
+    this.joyVec = { x: 0, y: 0 };
+    this.autoWalk = false;
+    this.camX = 0;
+    this.camY = 0;
+    this.worldWidth = 1280;
+    this.worldHeight = 720;
     this._stepCooldown = 0;
     this.nearbyTarget = null;
 
@@ -77,6 +83,10 @@ export class Engine25D {
     this.particles = [];
     this.confetti = [];
     this.speechBubble = null; // { text, x, y, timer }
+    this.ambientBubbles = []; // [{ npcId, text, timer }]
+    this.ambientTimer = 1.2;
+    this.npcRuntime = new Map();
+    this._lastNpcKey = "";
     this.stars = Array.from({ length: 48 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.42,
@@ -172,6 +182,50 @@ export class Engine25D {
     this.moveInput.right = false;
   }
 
+  setJoystickVector(vx, vy) {
+    const mag = Math.hypot(vx, vy);
+    if (mag > 1) {
+      this.joyVec.x = vx / mag;
+      this.joyVec.y = vy / mag;
+    } else {
+      this.joyVec.x = vx;
+      this.joyVec.y = vy;
+    }
+    if (mag > 0.08) this.autoWalk = false;
+  }
+
+  _getWorldSize() {
+    const imgRatio = 16 / 9;
+    const viewRatio = this.width / this.height;
+    let dw, dh;
+    if (viewRatio >= 1.15) {
+      // Landscape desktop/tablet: 1.85x panoramic horizontal width, preserving 16:9 aspect ratio (zero stretching!)
+      dw = this.width * 1.85;
+      dh = dw / imgRatio;
+      if (dh < this.height * 1.08) {
+        dh = this.height * 1.08;
+        dw = dh * imgRatio;
+      }
+    } else {
+      // Mobile portrait: fill height cleanly so 16:9 art naturally spans ~2.2x-4x viewport width!
+      dh = this.height * 1.08;
+      dw = Math.max(dh * imgRatio, this.width * 1.85);
+      dh = dw / imgRatio;
+    }
+    return { dw, dh };
+  }
+
+  _getTargetCamera(dw, dh) {
+    const maxCamX = Math.max(0, dw - this.width);
+    const maxCamY = Math.max(0, dh - this.height);
+    const rawX = this.player.x * dw - this.width * 0.5;
+    const rawY = this.player.y * dh - this.height * 0.78;
+    return {
+      x: Math.max(0, Math.min(maxCamX, rawX)),
+      y: Math.max(0, Math.min(maxCamY, rawY))
+    };
+  }
+
   interactNearby() {
     const t = this.nearbyTarget;
     if (!t) return false;
@@ -193,21 +247,14 @@ export class Engine25D {
   }
 
   getDrawRect() {
-    // Cover-fit 16:9 art with slight extra margin for smooth parallax
-    const imgRatio = 16 / 9;
-    const viewRatio = this.width / this.height;
-    const pad = 1.03;
-    let dw, dh;
-    if (viewRatio > imgRatio) {
-      dw = this.width * pad;
-      dh = dw / imgRatio;
-    } else {
-      dh = this.height * pad;
-      dw = dh * imgRatio;
-    }
-    const dx = (this.width - dw) / 2 - this.parallaxX * 14;
-    const dy = (this.height - dh) / 2 - this.parallaxY * 8;
-    return { dx, dy, dw, dh };
+    const { dw, dh } = this._getWorldSize();
+    this.worldWidth = dw;
+    this.worldHeight = dh;
+    const maxCamX = Math.max(0, dw - this.width);
+    const maxCamY = Math.max(0, dh - this.height);
+    const cx = Math.max(0, Math.min(maxCamX, this.camX));
+    const cy = Math.max(0, Math.min(maxCamY, this.camY));
+    return { dx: -cx, dy: -cy, dw, dh };
   }
 
   normToScreen(nx, ny, rect = this.getDrawRect()) {
@@ -237,13 +284,71 @@ export class Engine25D {
     this.player.targetX = z.spawn.x;
     this.player.targetY = z.spawn.y;
     this.player.isWalking = false;
+    this.autoWalk = false;
+    const { dw, dh } = this._getWorldSize();
+    const targetCam = this._getTargetCamera(dw, dh);
+    this.camX = targetCam.x;
+    this.camY = targetCam.y;
 
     this.cat.x = Math.max(z.walkBounds.minX, z.spawn.x - 0.08);
     this.cat.y = Math.min(z.walkBounds.maxY, z.spawn.y + 0.03);
     this.spousePos.x = Math.min(z.walkBounds.maxX, z.spawn.x + 0.11);
     this.spousePos.y = Math.max(z.walkBounds.minY, z.spawn.y - 0.02);
     this.speechBubble = null;
+    this.ambientBubbles = [];
+    this.ambientTimer = 0.8;
+    this._syncNpcRuntime(true);
     this._seedParticles();
+  }
+
+  getActiveNpcs() {
+    const z = ZONES[this.zoneId];
+    if (!z) return [];
+    const base = [...(z.npcs || [])];
+    const st = this.stateRef ? this.stateRef() : {};
+    if (this.zoneId === "mosque" && isJumuahDay(st.totalDays || 1)) {
+      const fridaySpots = [
+        { x: 0.16, y: 0.83 }, { x: 0.30, y: 0.86 }, { x: 0.42, y: 0.84 },
+        { x: 0.56, y: 0.74 }, { x: 0.70, y: 0.85 }, { x: 0.83, y: 0.82 }
+      ];
+      const extras = TOWNSPEOPLE.filter((n) => n.fridayCongregant && n.zone !== "mosque");
+      extras.forEach((n, idx) => {
+        const spot = fridaySpots[idx % fridaySpots.length];
+        base.push({ ...n, x: spot.x, y: spot.y, wander: true, isFridayGuest: true });
+      });
+    }
+    return base;
+  }
+
+  _syncNpcRuntime(force = false) {
+    const st = this.stateRef ? this.stateRef() : {};
+    const fri = isJumuahDay(st.totalDays || 1);
+    const key = `${this.zoneId}:${fri ? "fri" : "reg"}`;
+    if (!force && this._lastNpcKey === key) return;
+    this._lastNpcKey = key;
+    const active = this.getActiveNpcs();
+    const nextMap = new Map();
+    active.forEach((npc, idx) => {
+      const existing = this.npcRuntime.get(npc.id);
+      if (existing && !force) {
+        nextMap.set(npc.id, existing);
+      } else {
+        nextMap.set(npc.id, {
+          x: npc.x,
+          y: npc.y,
+          homeX: npc.x,
+          homeY: npc.y,
+          targetX: npc.x,
+          targetY: npc.y,
+          facing: npc.x > 0.5 ? -1 : 1,
+          isWalking: false,
+          walkPhase: idx * 1.1,
+          pauseTimer: 0.9 + (idx % 4) * 1.1,
+          speed: 0.032 + (idx % 3) * 0.006
+        });
+      }
+    });
+    this.npcRuntime = nextMap;
   }
 
   setPrayerIndex(idx) {
@@ -290,11 +395,13 @@ export class Engine25D {
     const norm = this.screenToNorm(sx, sy, rect);
     const z = ZONES[this.zoneId];
 
-    // Check NPC hit
-    for (const npc of z.npcs) {
-      const p = this.normToScreen(npc.x, npc.y, rect);
+    // Check NPC hit using live strolling coordinates
+    const activeNpcs = this.getActiveNpcs();
+    for (const npc of activeNpcs) {
+      const rt = this.npcRuntime.get(npc.id) || npc;
+      const p = this.normToScreen(rt.x, rt.y, rect);
       if (Math.hypot(sx - p.x, sy - (p.y - 60)) < 54) {
-        if (this.callbacks.onNpcTap) this.callbacks.onNpcTap(npc);
+        if (this.callbacks.onNpcTap) this.callbacks.onNpcTap({ ...npc, x: rt.x, y: rt.y });
         return;
       }
     }
@@ -330,7 +437,14 @@ export class Engine25D {
         return;
       }
     }
-    // Floor tapping disabled in v6 — movement uses the 4-way Arrow D-Pad or Keyboard Arrows/WASD!
+    // Smooth optional tap-to-walk on walkable ground (converted through panoramic camera!)
+    const b = z.walkBounds;
+    const tx = Math.max(b.minX, Math.min(b.maxX, norm.x));
+    const ty = Math.max(b.minY, Math.min(b.maxY, norm.y));
+    this.player.targetX = tx;
+    this.player.targetY = ty;
+    this.autoWalk = true;
+    this.ripples.push({ nx: tx, ny: ty, r: 4, alpha: 0.85 });
   }
 
   _seedParticles() {
@@ -373,23 +487,28 @@ export class Engine25D {
     // Player movement via 4-way Arrow D-Pad & Keyboard Arrows/WASD
     const zCur = ZONES[this.zoneId];
     const b = zCur.walkBounds;
-    let mx = (this.moveInput.right ? 1 : 0) - (this.moveInput.left ? 1 : 0);
-    let my = (this.moveInput.down ? 1 : 0) - (this.moveInput.up ? 1 : 0);
-    if (mx !== 0 || my !== 0) {
-      const len = Math.hypot(mx, my);
-      mx /= len;
-      my /= len;
+    let kx = (this.moveInput.right ? 1 : 0) - (this.moveInput.left ? 1 : 0);
+    let ky = (this.moveInput.down ? 1 : 0) - (this.moveInput.up ? 1 : 0);
+    let mx = kx !== 0 || ky !== 0 ? kx : this.joyVec.x;
+    let my = kx !== 0 || ky !== 0 ? ky : this.joyVec.y;
+    const inputMag = Math.hypot(mx, my);
+
+    if (inputMag > 0.08) {
+      this.autoWalk = false;
+      const speedScale = Math.min(1, inputMag);
+      const nxDir = mx / inputMag;
+      const nyDir = my / inputMag;
       const prevX = this.player.x;
       const prevY = this.player.y;
-      this.player.x = Math.max(b.minX, Math.min(b.maxX, this.player.x + mx * 0.26 * dt));
-      this.player.y = Math.max(b.minY, Math.min(b.maxY, this.player.y + my * 0.16 * dt));
+      this.player.x = Math.max(b.minX, Math.min(b.maxX, this.player.x + nxDir * 0.24 * speedScale * dt));
+      this.player.y = Math.max(b.minY, Math.min(b.maxY, this.player.y + nyDir * 0.16 * speedScale * dt));
       this.player.targetX = this.player.x;
       this.player.targetY = this.player.y;
-      if (mx !== 0) this.player.facing = mx > 0 ? 1 : -1;
+      if (Math.abs(nxDir) > 0.08) this.player.facing = nxDir > 0 ? 1 : -1;
       const moved = Math.hypot(this.player.x - prevX, this.player.y - prevY) > 0.0001;
       this.player.isWalking = moved;
       if (moved) {
-        this.player.walkPhase += dt * 12.2;
+        this.player.walkPhase += dt * (9.5 + speedScale * 3.5);
         this._stepCooldown -= dt;
         if (this._stepCooldown <= 0) {
           this._stepCooldown = 0.34;
@@ -401,16 +520,109 @@ export class Engine25D {
           this.dustPuffs.push({ x: pp.x, y: pp.y + 2, r: 4, alpha: 0.42 });
         }
       }
+    } else if (this.autoWalk) {
+      const dx = this.player.targetX - this.player.x;
+      const dy = this.player.targetY - this.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.008) {
+        const step = Math.min(dist, 0.23 * dt);
+        this.player.x += (dx / dist) * step;
+        this.player.y += (dy / dist) * step;
+        if (Math.abs(dx) > 0.004) this.player.facing = dx > 0 ? 1 : -1;
+        this.player.isWalking = true;
+        this.player.walkPhase += dt * 11.5;
+        this._stepCooldown -= dt;
+        if (this._stepCooldown <= 0) {
+          this._stepCooldown = 0.36;
+          if (this.callbacks.onWalk) this.callbacks.onWalk(this.player.x, this.player.y);
+        }
+      } else {
+        this.player.x = this.player.targetX;
+        this.player.y = this.player.targetY;
+        this.autoWalk = false;
+        this.player.isWalking = false;
+        this._stepCooldown = 0;
+      }
     } else {
       this.player.isWalking = false;
       this._stepCooldown = 0;
     }
 
+    // Smooth panoramic lerp camera following the player across the wide world
+    const { dw, dh } = this._getWorldSize();
+    const targetCam = this._getTargetCamera(dw, dh);
+    const camLerp = 1 - Math.exp(-6.5 * dt);
+    this.camX += (targetCam.x - this.camX) * camLerp;
+    this.camY += (targetCam.y - this.camY) * camLerp;
+
+    this._syncNpcRuntime(false);
+    const activeNpcs = this.getActiveNpcs();
+    const stForNpc = this.stateRef ? this.stateRef() : {};
+    const wb = zCur.walkBounds;
+
+    // Autonomous gentle strolling for living townspeople
+    for (const npc of activeNpcs) {
+      const rt = this.npcRuntime.get(npc.id);
+      if (!rt) continue;
+      if (npc.wander) {
+        const dx = rt.targetX - rt.x;
+        const dy = rt.targetY - rt.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.008) {
+          const step = Math.min(dist, rt.speed * dt);
+          rt.x += (dx / dist) * step;
+          rt.y += (dy / dist) * step;
+          if (Math.abs(dx) > 0.003) rt.facing = dx >= 0 ? 1 : -1;
+          rt.isWalking = true;
+          rt.walkPhase += dt * 7.2;
+        } else {
+          rt.isWalking = false;
+          rt.pauseTimer -= dt;
+          if (rt.pauseTimer <= 0) {
+            const minX = Math.max(wb.minX, rt.homeX - 0.15);
+            const maxX = Math.min(wb.maxX, rt.homeX + 0.15);
+            const minY = Math.max(wb.minY, rt.homeY - 0.055);
+            const maxY = Math.min(wb.maxY, rt.homeY + 0.055);
+            rt.targetX = minX + Math.random() * Math.max(0.02, maxX - minX);
+            rt.targetY = minY + Math.random() * Math.max(0.02, maxY - minY);
+            rt.pauseTimer = 2.6 + Math.random() * 3.8;
+          }
+        }
+      } else {
+        rt.isWalking = false;
+        const pdx = this.player.x - rt.x;
+        if (Math.abs(pdx) < 0.25 && Math.abs(pdx) > 0.02) {
+          rt.facing = pdx >= 0 ? 1 : -1;
+        }
+      }
+    }
+
+    // Periodic warm ambient floating greetings
+    if (activeNpcs.length > 0 && this.callbacks.getAmbientGreeting) {
+      this.ambientTimer -= dt;
+      if (this.ambientTimer <= 0) {
+        const pick = activeNpcs[Math.floor(Math.random() * activeNpcs.length)];
+        const isFri = isJumuahDay(stForNpc.totalDays || 1);
+        const text = this.callbacks.getAmbientGreeting(pick, isFri);
+        if (text) {
+          this.ambientBubbles = this.ambientBubbles.filter((b) => b.npcId !== pick.id);
+          this.ambientBubbles.push({ npcId: pick.id, text, timer: 3.6 });
+          if (this.ambientBubbles.length > 2) this.ambientBubbles.shift();
+        }
+        this.ambientTimer = 3.2 + Math.random() * 2.4;
+      }
+    }
+    for (let i = this.ambientBubbles.length - 1; i >= 0; i--) {
+      this.ambientBubbles[i].timer -= dt;
+      if (this.ambientBubbles[i].timer <= 0) this.ambientBubbles.splice(i, 1);
+    }
+
     let nearest = null;
     let bestD = 0.16;
-    for (const npc of zCur.npcs) {
-      const d = Math.hypot(this.player.x - npc.x, (this.player.y - npc.y) * 1.6);
-      if (d < bestD) { bestD = d; nearest = { kind: "npc", npc, badge: npc.badge }; }
+    for (const npc of activeNpcs) {
+      const rt = this.npcRuntime.get(npc.id) || npc;
+      const d = Math.hypot(this.player.x - rt.x, (this.player.y - rt.y) * 1.6);
+      if (d < bestD) { bestD = d; nearest = { kind: "npc", npc: { ...npc, x: rt.x, y: rt.y }, badge: npc.badge }; }
     }
     if (zCur.hasHorses) {
       for (const h of this.horses) {
@@ -737,18 +949,26 @@ export class Engine25D {
       }
     }
 
-    // NPCs
-    for (const npc of z.npcs) {
-      const p = this.normToScreen(npc.x, npc.y, rect);
-      const depthScale = baseScale * (0.78 + (npc.y - 0.62) * 0.85);
+    // Living Townspeople NPCs (including Friday Jumu'ah Mosque Congregants!)
+    const activeNpcs = this.getActiveNpcs();
+    for (const npc of activeNpcs) {
+      const rt = this.npcRuntime.get(npc.id) || { x: npc.x, y: npc.y, facing: npc.x > 0.5 ? -1 : 1, isWalking: false, walkPhase: 0 };
+      const p = this.normToScreen(rt.x, rt.y, rect);
+      const depthScale = baseScale * (0.74 + (rt.y - 0.62) * 0.82);
+      const displayName = this.callbacks.getNpcName ? this.callbacks.getNpcName(npc) : "";
+      const hasErrand = this.callbacks.hasNpcErrand ? this.callbacks.hasNpcErrand(npc) : false;
       drawables.push({
         y: p.y,
         draw: () => drawCharacter25D(ctx, {
-          x: p.x, y: p.y, scale: depthScale, facing: npc.x > 0.5 ? -1 : 1,
+          x: p.x, y: p.y, scale: depthScale, facing: rt.facing,
+          walkPhase: rt.walkPhase, isWalking: rt.isWalking,
           time: this.time, gender: npc.gender, heritageId: npc.heritage,
-          outfitId: npc.outfit, badge: npc.badge,
-          isElder: npc.id === "elder" || npc.id === "imam",
-          npcId: npc.id, prayerId: prayer.id
+          outfitId: npc.outfit, badge: npc.badge, nameTag: displayName,
+          isElder: !!npc.isElder,
+          npcId: npc.id, prayerId: prayer.id,
+          spriteKeyOverride: npc.spriteKey || null,
+          tintFilter: npc.tintFilter || "",
+          hasErrand
         })
       });
     }
@@ -819,10 +1039,18 @@ export class Engine25D {
     // 8. Ambient Particles (Petals / Fireflies / Steam)
     this._renderParticles(ctx, z.particles);
 
-    // 9. Speech Bubble
+    // 9. Ambient Townspeople Speech Bubbles & Direct Speech Bubble
+    if (!this.speechBubble && this.ambientBubbles.length > 0) {
+      for (const ab of this.ambientBubbles) {
+        const rt = this.npcRuntime.get(ab.npcId);
+        if (!rt) continue;
+        const bp = this.normToScreen(rt.x, rt.y, rect);
+        this._drawSpeechBubble(ctx, ab.text, Math.max(125, Math.min(this.width - 125, bp.x)), Math.max(96, bp.y - 155 * baseScale), true);
+      }
+    }
     if (this.speechBubble) {
       const bp = this.normToScreen(this.speechBubble.x, this.speechBubble.y, rect);
-      this._drawSpeechBubble(ctx, this.speechBubble.text, Math.max(130, Math.min(this.width - 130, bp.x)), Math.max(96, bp.y - 145 * baseScale));
+      this._drawSpeechBubble(ctx, this.speechBubble.text, Math.max(130, Math.min(this.width - 130, bp.x)), Math.max(96, bp.y - 155 * baseScale), false);
     }
 
     // 10. Celebration Confetti
@@ -841,8 +1069,9 @@ export class Engine25D {
   _renderParticles(ctx, type) {
     ctx.save();
     for (const p of this.particles) {
-      const sx = p.x * this.width;
-      const sy = p.y * this.height;
+      // Subtle 1.15x foreground parallax drift for atmospheric particles
+      const sx = ((p.x * this.width - this.camX * 0.15) % this.width + this.width) % this.width;
+      const sy = ((p.y * this.height - this.camY * 0.12) % this.height + this.height) % this.height;
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 3 + p.phase);
       if (type === "rose_petals") {
         ctx.save();
@@ -878,15 +1107,15 @@ export class Engine25D {
     ctx.restore();
   }
 
-  _drawSpeechBubble(ctx, text, x, y) {
+  _drawSpeechBubble(ctx, text, x, y, isAmbient = false) {
     ctx.save();
     ctx.font = "600 13px system-ui, -apple-system, sans-serif";
     const maxW = Math.min(280, this.width - 40);
     const padX = 14;
     const textW = Math.min(maxW, ctx.measureText(text).width + padX * 2);
     const boxH = 40;
-    ctx.fillStyle = "rgba(15, 27, 51, 0.92)";
-    ctx.strokeStyle = "#f2ca6b";
+    ctx.fillStyle = isAmbient ? "rgba(14, 34, 36, 0.86)" : "rgba(15, 27, 51, 0.94)";
+    ctx.strokeStyle = isAmbient ? "rgba(242, 202, 107, 0.78)" : "#f2ca6b";
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.roundRect(x - textW / 2, y - boxH / 2, textW, boxH, 12);
