@@ -943,3 +943,464 @@ html[dir="rtl"] .controls-dock {
     min-width: 66px;
   }
 }
+
+
+/* ===== v6.1 Bustling City: 32 Townspeople, Residents Directory & Friday Jumu'ah ===== */
+.weekday-btn {
+  cursor: pointer;
+  border: 1px solid rgba(242, 202, 107, 0.35);
+  background: rgba(14, 42, 40, 0.78);
+  color: #f6ead2;
+  font-weight: 700;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.weekday-btn:hover { transform: translateY(-1px); }
+.weekday-btn.jumuah-pill {
+  background: linear-gradient(135deg, #f3cc6d 0%, #d49c36 100%);
+  color: #162826;
+  border-color: #fff0be;
+  box-shadow: 0 0 14px rgba(243, 204, 109, 0.55);
+}
+.residents-btn {
+  cursor: pointer;
+  background: rgba(18, 56, 52, 0.85);
+  border: 1px solid rgba(242, 202, 107, 0.45);
+  color: #fdf3dc;
+  font-weight: 700;
+}
+.residents-btn .res-count {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(242, 202, 107, 0.22);
+  color: #f7d983;
+  font-size: 11px;
+}
+.jumuah-banner {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #fff0be;
+  background: linear-gradient(135deg, rgba(245, 209, 118, 0.96), rgba(212, 152, 48, 0.95));
+  color: #172724;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 22px rgba(240, 194, 88, 0.42);
+  cursor: pointer;
+}
+.jumuah-banner.hidden { display: none; }
+.action-pill.jumuah-action {
+  background: linear-gradient(135deg, #f3cc6d 0%, #d49c36 100%);
+  color: #172724;
+  border-color: #fff2c6;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(243, 204, 109, 0.42);
+}
+
+/* NPC Conversation Card */
+.npc-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(242, 202, 107, 0.28);
+  margin-bottom: 12px;
+}
+.npc-avatar-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: radial-gradient(circle at 30% 30%, #235854, #102a29);
+  border: 1.5px solid #f2ca6b;
+  flex-shrink: 0;
+}
+.npc-meta h3 {
+  margin: 0 0 3px;
+  font-size: 17px;
+  color: #fdf3dc;
+}
+.npc-meta .npc-role-line {
+  font-size: 12.5px;
+  color: #c7ddd8;
+}
+.friendship-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #f6d57a;
+  font-weight: 700;
+}
+.friendship-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  max-width: 140px;
+}
+.friendship-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #42c9b0, #f5cf73);
+  border-radius: 999px;
+}
+.npc-speech-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(11, 32, 33, 0.72);
+  border-inline-start: 3px solid #f2ca6b;
+  color: #f8f1e1;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.npc-respect-note {
+  font-size: 12px;
+  color: #a9ccc5;
+  margin: -4px 0 12px;
+}
+.npc-action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.errand-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(242, 202, 107, 0.14), rgba(32, 92, 86, 0.25));
+  border: 1px solid rgba(242, 202, 107, 0.45);
+  margin-bottom: 12px;
+}
+.errand-box h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #fae096;
+}
+.errand-box p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #e9f2ee;
+  line-height: 1.45;
+}
+.errand-reward-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.errand-reward-chips span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(13, 36, 36, 0.75);
+  border: 1px solid rgba(242, 202, 107, 0.3);
+  color: #f7df9d;
+}
+
+/* Residents Directory Modal */
+.residents-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.res-stat-pill {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(242, 202, 107, 0.28);
+  font-size: 12.5px;
+  color: #f5ebd6;
+}
+.res-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.residents-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+  max-height: 54vh;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+.resident-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(15, 39, 39, 0.78);
+  border: 1px solid rgba(242, 202, 107, 0.24);
+}
+.resident-card.has-errand {
+  border-color: rgba(245, 209, 118, 0.72);
+  box-shadow: 0 0 12px rgba(245, 209, 118, 0.16);
+}
+.resident-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.resident-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(242, 202, 107, 0.14);
+  border: 1px solid rgba(242, 202, 107, 0.35);
+  flex-shrink: 0;
+}
+.resident-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #fdf4df;
+}
+.resident-role {
+  font-size: 11.5px;
+  color: #b7d3cd;
+}
+.resident-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+}
+.res-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6e7e3;
+}
+.res-tag.errand {
+  background: rgba(245, 209, 118, 0.22);
+  color: #fae096;
+  font-weight: 700;
+}
+.res-tag.prospect {
+  background: rgba(164, 128, 224, 0.24);
+  color: #e6d8ff;
+}
+.resident-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.res-stars {
+  color: #f6d57a;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* Friday Jumu'ah Modal */
+.jumuah-header-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(243, 204, 109, 0.18), rgba(20, 68, 62, 0.45));
+  border: 1px solid rgba(243, 204, 109, 0.45);
+  margin-bottom: 14px;
+}
+.jumuah-streak-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(243, 204, 109, 0.22);
+  border: 1px solid #f3cc6d;
+  color: #fde39c;
+  font-weight: 800;
+  font-size: 13px;
+}
+.jumuah-step-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.jumuah-prep-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 202, 107, 0.3);
+  background: rgba(16, 44, 43, 0.8);
+  color: #f6eedb;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: start;
+}
+.jumuah-prep-btn.done {
+  background: rgba(34, 118, 96, 0.42);
+  border-color: #6ce0be;
+  color: #d9fff3;
+}
+.khutbah-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(12, 34, 36, 0.82);
+  border: 1px solid rgba(242, 202, 107, 0.4);
+  margin-bottom: 14px;
+}
+.khutbah-card h4 {
+  margin: 0 0 6px;
+  color: #fae096;
+  font-size: 15.5px;
+}
+.khutbah-card p {
+  margin: 0 0 10px;
+  color: #e9f2ee;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.khutbah-choices {
+  display: grid;
+  gap: 8px;
+}
+.khutbah-choice-btn {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(242, 202, 107, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f6eedb;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.khutbah-choice-btn.selected {
+  background: rgba(243, 204, 109, 0.22);
+  border-color: #f5cf73;
+  color: #fff6da;
+  font-weight: 700;
+}
+.jumuah-done-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(38, 128, 98, 0.32);
+  border: 1px solid #72e3c1;
+  color: #dcfff4;
+  font-weight: 700;
+  text-align: center;
+  margin-top: 10px;
+}
+
+
+/* ===== v6.1 360° Smooth Analog Thumb Joystick ===== */
+.joystick-zone {
+  position: relative;
+  pointer-events: auto;
+  width: 118px;
+  height: 118px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.joystick-zone.active { cursor: grabbing; }
+.joystick-base {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(24, 68, 63, 0.72), rgba(11, 31, 32, 0.84));
+  border: 1.8px solid rgba(242, 202, 107, 0.52);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 0 18px rgba(242, 202, 107, 0.14);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.joystick-zone.active .joystick-base {
+  border-color: #f8dd8c;
+  box-shadow: 0 8px 28px rgba(242, 202, 107, 0.32), inset 0 0 22px rgba(242, 202, 107, 0.24);
+}
+.joystick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(242, 202, 107, 0.28);
+  pointer-events: none;
+}
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f9e19c 0%, #d49c36 72%, #9d6f1e 100%);
+  border: 2px solid #fff5d6;
+  color: #162a28;
+  font-size: 16px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+/* v6.1 simplified 5 skin-tone / look presets (no country names) */
+.look-preset-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.look-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(240, 200, 105, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f6eedb;
+  cursor: pointer;
+}
+.look-preset-btn.active {
+  border-color: #f6d274;
+  background: rgba(240, 200, 105, 0.2);
+  box-shadow: 0 0 0 1px rgba(246, 210, 116, 0.35);
+}
+.look-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 248, 230, 0.75);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.18);
+}
+.look-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .look-name { font-size: 10px; }
+  .look-swatch { width: 28px; height: 28px; }
+}
