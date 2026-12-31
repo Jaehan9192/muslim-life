@@ -1,9 +1,10 @@
 {
-  "name": "Muslim Life — Aladdin Oasis 2.5D",
+  "name": "Muslim Life v7 — Portrait Isometric Life Sim",
   "short_name": "Muslim Life",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0d1a34",
-  "theme_color": "#0d1a34",
+  "orientation": "portrait",
+  "background_color": "#0f2924",
+  "theme_color": "#0f2924",
   "icons": []
 }

@@ -2,99 +2,139 @@
 <html lang="ko" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0d2e2d" />
-  <title>Muslim Life — Istanbul &amp; Marrakech Boutique 2.5D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f2924" />
+  <title>Muslim Life v7 — Portrait Isometric Life Sim</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>🕌</text></svg>" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <!-- Full-bleed 60fps 2.5D World Stage -->
-  <div class="world-stage">
-    <canvas id="worldCanvas"></canvas>
+  <div class="desktop-backdrop">
+    <main class="phone-stage" id="phoneStage">
+      <canvas id="worldCanvas"></canvas>
 
-    <!-- Refined Top Boutique Villa HUD -->
-    <header class="hud-top">
-      <div class="hud-cluster hud-identity">
-        <span class="hud-badge-gold" id="hudName">자이드</span>
-        <span class="hud-pill" id="hudAge">17세</span>
-        <span class="hud-pill" id="hudDay">🌙 라마단 1일차</span>
-        <button class="hud-pill weekday-btn" id="hudWeekday" type="button">수</button>
-        <button class="hud-pill prayer-btn" id="btnPrayerToggle" type="button">🌤️ 아스르</button>
-        <button class="hud-pill map-btn" id="btnWorldMap" type="button">🗺️ <span id="lblWorldMap">도시 지도</span></button>
-        <button class="hud-pill residents-btn" id="btnResidents" type="button">👥 <span id="lblResidents">주민</span> <small class="res-count" id="valResidentsCount">32</small></button>
-      </div>
+      <!-- Top Compact Portrait HUD -->
+      <header class="hud-top">
+        <div class="hud-row">
+          <div class="loc-pill" id="hudLocation">🏡 나의 집</div>
+          <div class="hud-mini-group">
+            <span class="mini-pill" id="hudDay">수 · 1일차</span>
+            <button class="mini-pill btn-pill" id="btnPrayer" type="button">🌤️ 아스르</button>
+            <span class="mini-pill gold-pill">🪙 <b id="valGold">180</b></span>
+          </div>
+        </div>
+        <div class="hud-row hud-tools">
+          <button class="tool-btn" id="btnNeedsToggle" type="button" aria-label="Needs">
+            <span class="mood-dot" id="moodDot"></span>
+            <span id="lblNeedsToggle">상태</span>
+          </button>
+          <button class="tool-btn hidden" id="btnDecorate" type="button">🏡 <span id="lblDecorate">집 꾸미기</span></button>
+          <button class="tool-btn" id="btnBag" type="button">🎒</button>
+          <button class="tool-btn" id="btnResidents" type="button">👥 <small id="valNpcCount">12</small></button>
+          <button class="tool-btn" id="btnSettings" type="button" aria-label="Settings">⚙️</button>
+        </div>
+      </header>
 
-      <div class="hud-cluster hud-stats">
-        <span class="stat-chip" title="Deen"><b id="lblDeen">신앙</b> <i id="valDeen">14</i></span>
-        <span class="stat-chip" title="Ilm"><b id="lblIlm">지식</b> <i id="valIlm">14</i></span>
-        <span class="stat-chip" title="Adab"><b id="lblAdab">품성</b> <i id="valAdab">14</i></span>
-        <span class="stat-chip" title="Rizq"><b id="lblRizq">생계</b> <i id="valRizq">14</i></span>
-        <span class="stat-chip chip-barakah">✨ <i id="valBarakah">15</i></span>
-        <span class="stat-chip chip-gold">🪙 <i id="valGold">160</i></span>
-        <span class="stat-chip chip-energy">⚡ <i id="valEnergy">100</i></span>
-        <button class="icon-btn" id="btnSettings" type="button" aria-label="Settings">⚙️</button>
-      </div>
-    </header>
+      <!-- Friday Jumu'ah Golden Banner -->
+      <button class="jumuah-banner hidden" id="jumuahBanner" type="button">✨ 금요일 줌마 (Jumu'ah Mubarak)</button>
 
-    <!-- Friday Jumu'ah Golden Banner (visible on Fridays) -->
-    <button class="jumuah-banner hidden" id="jumuahBanner" type="button">✨ 금요일 줌마 (Jumu'ah Mubarak)</button>
+      <!-- Sims-Style 6 Needs Panel (Collapsible) -->
+      <section class="needs-panel" id="needsPanel" aria-label="Sims Needs">
+        <div class="needs-head">
+          <span class="needs-title" id="needsPanelTitle">상태</span>
+          <span class="wudu-badge" id="wuduBadge">우두 필요</span>
+        </div>
+        <div class="needs-grid" id="needsGrid"></div>
+      </section>
 
-    <!-- Floating Walk Hint -->
-    <div class="walk-hint" id="walkHint">화살표 버튼(또는 방향키)으로 이동하세요</div>
+      <!-- Subtle Walk Hint -->
+      <div class="walk-hint" id="walkHint">조이스틱을 밀거나 가구·바닥·문을 터치해 걸어가세요</div>
 
-    <!-- Bottom-Left Ergonomic 4-Way Arrow D-Pad + Contextual Interact Button -->
-    <div class="controls-dock" id="controlsDock">
-      <div class="joystick-zone" id="joystick-zone" role="application" aria-label="360 Analog Walk Joystick">
-        <div class="joystick-base" id="joystick-base">
-          <div class="joystick-ring" aria-hidden="true"></div>
-          <div class="joystick-knob" id="joystick-knob" aria-hidden="true">✦</div>
+      <!-- Contextual Sims Object Action Sheet -->
+      <section class="action-sheet hidden" id="actionSheet">
+        <div class="action-sheet-head">
+          <span class="action-sheet-title" id="actionSheetTitle"></span>
+          <button class="sheet-close" id="actionSheetClose" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="action-sheet-btns" id="actionSheetBtns"></div>
+      </section>
+
+      <!-- Home Decorating Bottom Bar -->
+      <section class="decor-bar hidden" id="decorBar">
+        <div class="decor-info" id="decorInfo">가구를 터치해 이동·회전·색상 변경하세요.</div>
+        <div class="decor-actions" id="decorActions"></div>
+        <div class="decor-swatches hidden" id="decorSwatches"></div>
+      </section>
+
+      <!-- Bottom Thumb Zone: 360° Analog Joystick + Contextual Quick Action -->
+      <div class="thumb-dock" id="thumbDock">
+        <div class="joystick-zone" id="joystickZone" role="application" aria-label="360 Walk Joystick">
+          <div class="joystick-base" id="joystickBase">
+            <div class="joystick-ring"></div>
+            <div class="joystick-knob" id="joystickKnob">✦</div>
+          </div>
+        </div>
+        <div class="right-dock">
+          <button class="quick-btn hidden" id="btnQuickInteract" type="button">
+            <span id="quickIcon">✨</span>
+            <span id="quickLabel">열기</span>
+          </button>
+          <button class="zoom-btn" id="btnZoom" type="button" aria-label="Zoom">🔍</button>
         </div>
       </div>
-      <button class="interact-btn hidden" id="btnInteract" type="button">
-        <span id="interactIcon">✨</span>
-        <span id="interactLabel">대화 / 교감</span>
-      </button>
-    </div>
 
-    <!-- Bottom Zone Action Bar + 10-Zone Scrollable City Dock -->
-    <footer class="hud-bottom">
-      <div class="zone-actions" id="zoneActions"></div>
-      <nav class="zone-nav" id="zoneNav"></nav>
-    </footer>
+      <!-- Title Screen Overlay (Portrait-First) -->
+      <section class="title-screen" id="titleScreen">
+        <div class="title-card">
+          <div class="title-crest">🌿 ✦ 🕌 ✦ 🌿</div>
+          <h1 class="title-main" id="titleMain">무슬림 라이프</h1>
+          <div class="title-sub" id="titleSub">포트레이트 아이소메트릭 라이프</div>
+          <p class="title-tagline" id="titleTagline"></p>
+          <div class="title-buttons">
+            <button class="btn-gold" id="btnStartNew" type="button">새 여정 시작하기</button>
+            <button class="btn-outline hidden" id="btnContinue" type="button">이어하기</button>
+          </div>
+          <div class="title-lang-row" id="titleLangRow"></div>
+        </div>
+      </section>
+
+      <!-- Full-Screen Portrait Dressing Room -->
+      <section class="dressing-overlay hidden" id="dressingOverlay">
+        <div class="dressing-head">
+          <h2 id="dressTitle">✨ 드레스룸 &amp; 스타일링</h2>
+          <button class="btn-gold btn-sm" id="btnDressDone" type="button">입고 나가기</button>
+        </div>
+        <div class="dressing-stage">
+          <canvas id="dressCanvas" width="220" height="220"></canvas>
+          <div class="dress-rotate-row">
+            <button class="mini-pill btn-pill" id="btnRotLeft" type="button">◀ 회전</button>
+            <span class="dress-dir-lbl" id="dressDirLbl">정면</span>
+            <button class="mini-pill btn-pill" id="btnRotRight" type="button">회전 ▶</button>
+          </div>
+        </div>
+        <div class="dress-presets" id="dressPresets"></div>
+        <div class="dress-tabs" id="dressTabs"></div>
+        <div class="dress-items" id="dressItems"></div>
+        <div class="dress-colors" id="dressColors"></div>
+      </section>
+
+      <!-- General Modal (Shop, Bag, Residents, NPC, Jumu'ah, Setup, Settings, Quran) -->
+      <div class="modal-overlay hidden" id="gameModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 class="modal-title" id="modalTitle"></h2>
+            <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+          </div>
+          <div class="modal-body" id="modalBody"></div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" id="toast"></div>
+    </main>
   </div>
 
-  <!-- Title Screen Overlay -->
-  <section class="title-screen" id="titleScreen">
-    <div class="title-backdrop"></div>
-    <div class="title-card">
-      <div class="title-crest">🌿 ✦ 🕌 ✦ 🌿</div>
-      <h1 class="title-main" id="titleMain">무슬림 라이프</h1>
-      <div class="title-sub" id="titleSub">이스탄불 &amp; 마라케시 부티크 에디션</div>
-      <p class="title-tagline" id="titleTagline"></p>
-      <div class="title-buttons">
-        <button class="btn-gold" id="btnStartNew" type="button">새 여정 시작하기</button>
-        <button class="btn-outline hidden" id="btnContinue" type="button">이어하기</button>
-      </div>
-      <div class="title-lang-row" id="titleLangRow"></div>
-    </div>
-  </section>
-
-  <!-- Refined Boutique Modal -->
-  <div class="modal-overlay hidden" id="gameModal">
-    <div class="modal-card" id="modalCard">
-      <div class="modal-header">
-        <h2 class="modal-title" id="modalTitle"></h2>
-        <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div class="toast" id="toast"></div>
-
-  <script type="module" src="./js/game.js"></script>
+  <script type="module" src="./js/game_v7.js"></script>
 </body>
 </html>
