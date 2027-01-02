@@ -1,4 +1,4 @@
-const CACHE = "ml-v9.1";
+const CACHE = "ml-v9.5";
 const ASSETS = [
   "./assets/v9/models/bldg_home.glb",
   "./assets/v9/models/bldg_cafe.glb",
@@ -34,11 +34,16 @@ const ASSETS = [
   "./vendor/three/three.module.min.js",
   "./vendor/three/GLTFLoader.js",
   "./assets/v9/textures/tex_rug.jpg",
+  "./assets/v9/textures/tex_mosque_carpet_v94.jpg",
   "./assets/v9/textures/tex_wood_v9.jpg",
   "./assets/v9/textures/tex_limestone_v9.jpg",
   "./assets/v9/textures/tex_wall_art.jpg",
   "./assets/v9/textures/tex_zellige_v9.jpg",
   "./assets/v9/textures/home_lightmap.webp",
+  "./assets/v9/textures/mosque_lightmap.webp",
+  "./assets/v9/textures/shop_lightmap.webp",
+  "./assets/v9/textures/cafe_lightmap.webp",
+  "./assets/v9/textures/wall_baked_v92.webp",
   "./assets/v9/textures/face_female.jpg",
   "./assets/v9/textures/face_male.jpg",
   "./assets/v9/models/char_female.glb",
