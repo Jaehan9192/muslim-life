@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f2924" />
-  <title>Muslim Life v7 — Portrait Isometric Life Sim</title>
+  <title>Muslim Life v9 — Hand-Painted Storybook &amp; Shoujo Life Sim</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>🕌</text></svg>" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./css/style.css" />
@@ -80,7 +80,8 @@
             <span id="quickIcon">✨</span>
             <span id="quickLabel">열기</span>
           </button>
-          <button class="zoom-btn" id="btnZoom" type="button" aria-label="Zoom">🔍</button>
+          <button class="zoom-btn rotate-btn" id="btnRotate" type="button" aria-label="Rotate Camera">↻</button>
+      <button class="zoom-btn" id="btnZoom" type="button" aria-label="Zoom">🔍</button>
         </div>
       </div>
 
@@ -106,7 +107,7 @@
           <button class="btn-gold btn-sm" id="btnDressDone" type="button">입고 나가기</button>
         </div>
         <div class="dressing-stage">
-          <canvas id="dressCanvas" width="220" height="220"></canvas>
+          <canvas id="dressCanvas" width="240" height="260"></canvas>
           <div class="dress-rotate-row">
             <button class="mini-pill btn-pill" id="btnRotLeft" type="button">◀ 회전</button>
             <span class="dress-dir-lbl" id="dressDirLbl">정면</span>
@@ -135,6 +136,7 @@
     </main>
   </div>
 
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
   <script type="module" src="./js/game_v7.js"></script>
 </body>
 </html>
