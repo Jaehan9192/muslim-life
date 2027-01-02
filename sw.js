@@ -1,4 +1,4 @@
-const CACHE = "ml-v9.5";
+const CACHE = "ml-v9.6.1";
 const ASSETS = [
   "./assets/v9/models/bldg_home.glb",
   "./assets/v9/models/bldg_cafe.glb",
