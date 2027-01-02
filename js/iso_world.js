@@ -21,41 +21,46 @@ export function screenToIso(x, y) {
 
 export function createDefaultHomeObjects() {
   return [
-    // Bedroom (top-left: cols 1..5, rows 1..5, dark walnut floor)
+    // Bedroom (top-left: cols 1..5, rows 1..5, warm walnut floor)
     {"uid": "home_bed",       "type": "bed",           "col": 1,  "row": 2,  "w": 3, "h": 2, "dir": "sw", "color": "#1f6f58", "accent": "#d4af5f", "movable": true, "recolorable": true},
     {"uid": "home_night",     "type": "nightstand",    "col": 1,  "row": 1,  "w": 1, "h": 1, "dir": "sw", "movable": true},
     {"uid": "home_night2",    "type": "nightstand",    "col": 1,  "row": 4,  "w": 1, "h": 1, "dir": "sw", "movable": true},
     {"uid": "home_bedrug",    "type": "kilim_rug",     "col": 2,  "row": 2,  "w": 3, "h": 3, "dir": "se", "color": "#6a8e79", "accent": "#efe6d2", "walkable": true, "movable": true, "recolorable": true},
     {"uid": "home_wardrobe",  "type": "wardrobe",      "col": 4,  "row": 1,  "w": 1, "h": 1, "dir": "se", "movable": true},
     {"uid": "home_plant1",    "type": "small_plant",   "col": 2,  "row": 1,  "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_vase_bed",  "type": "iznik_vase",    "col": 5,  "row": 1,  "w": 1, "h": 1, "dir": "se", "movable": true},
 
     // Kitchen + Dining (top-right: cols 6..12, rows 1..5, emerald-cream zellige floor)
     {"uid": "home_fridge",    "type": "fridge",        "col": 6,  "row": 1,  "w": 1, "h": 1, "dir": "se", "movable": false},
     {"uid": "home_stove",     "type": "stove",         "col": 7,  "row": 1,  "w": 2, "h": 1, "dir": "se", "movable": false},
     {"uid": "home_ksink",     "type": "kitchen_sink",  "col": 10, "row": 1,  "w": 2, "h": 1, "dir": "se", "movable": false},
     {"uid": "home_plant3",    "type": "small_plant",   "col": 12, "row": 1,  "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_plant5",    "type": "small_plant",   "col": 12, "row": 4,  "w": 1, "h": 1, "dir": "se", "movable": true},
     {"uid": "home_table",     "type": "dining_table",  "col": 8,  "row": 3,  "w": 2, "h": 2, "dir": "se", "movable": true},
     {"uid": "home_pendant",   "type": "pendant_lamp",  "col": 8,  "row": 3,  "w": 2, "h": 2, "walkable": true, "hanging": true},
 
-    // Living Room (bottom-left: cols 1..5, rows 6..11, dark walnut floor)
+    // Spacious Living Room (middle-left: cols 1..6, rows 6..11, warm walnut floor + 4x4 Persian rug!)
     {"uid": "home_books",     "type": "bookshelf",     "col": 1,  "row": 7,  "w": 1, "h": 2, "dir": "sw", "movable": true},
-    {"uid": "home_rug",       "type": "kilim_rug",     "col": 2,  "row": 7,  "w": 3, "h": 4, "dir": "se", "color": "#6a8e79", "accent": "#f0dcc0", "walkable": true, "movable": true, "recolorable": true},
+    {"uid": "home_rug",       "type": "kilim_rug",     "col": 2,  "row": 7,  "w": 4, "h": 4, "dir": "se", "color": "#6a8e79", "accent": "#f0dcc0", "walkable": true, "movable": true, "recolorable": true},
     {"uid": "home_sofa",      "type": "sofa",          "col": 4,  "row": 7,  "w": 1, "h": 3, "dir": "ne", "color": "#1f6f58", "accent": "#e5cfa0", "movable": true, "recolorable": true},
     {"uid": "home_coffee",    "type": "coffee_table",  "col": 2,  "row": 8,  "w": 1, "h": 2, "dir": "sw", "movable": true},
     {"uid": "home_cushion",   "type": "floor_cushion", "col": 3,  "row": 7,  "w": 1, "h": 1, "dir": "se", "color": "#1f6f58", "accent": "#e8c88d", "movable": true, "recolorable": true},
     {"uid": "home_cushion2",  "type": "floor_cushion", "col": 3,  "row": 10, "w": 1, "h": 1, "dir": "se", "color": "#1f6f58", "accent": "#e8c88d", "movable": true, "recolorable": true},
     {"uid": "home_plant2",    "type": "small_plant",   "col": 1,  "row": 10, "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_plant6",    "type": "small_plant",   "col": 5,  "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_lantern2",  "type": "floor_lantern", "col": 5,  "row": 10, "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_vase_liv",  "type": "iznik_vase",    "col": 1,  "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": true},
 
-    // Prayer Room + Wudu Alcove (bottom-right: cols 8..12, rows 6..10, emerald-cream zellige floor)
-    {"uid": "home_wudu",      "type": "wudu_sink",     "col": 11, "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": false},
-    {"uid": "home_mat",       "type": "prayer_mat",    "col": 10, "row": 8,  "w": 1, "h": 2, "dir": "nw", "color": "#1f6f58", "accent": "#d4af5f", "walkable": true, "movable": true, "recolorable": true},
-    {"uid": "home_lantern",   "type": "floor_lantern", "col": 8,  "row": 9,  "w": 1, "h": 1, "dir": "se", "movable": true},
-    {"uid": "home_plant4",    "type": "small_plant",   "col": 8,  "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": true},
-    {"uid": "home_vase",      "type": "iznik_vase",    "col": 12, "row": 9,  "w": 1, "h": 1, "dir": "se", "color": "#28557c", "movable": true, "recolorable": true},
+    // Cozy Prayer Nook + Wudu Alcove (bottom-right: cols 9..12, rows 6..9, emerald-cream zellige floor)
+    {"uid": "home_wudu",      "type": "wudu_sink",     "col": 12, "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": false},
+    {"uid": "home_mat",       "type": "prayer_mat",    "col": 10, "row": 7,  "w": 1, "h": 2, "dir": "nw", "color": "#1f6f58", "accent": "#d4af5f", "walkable": true, "movable": true, "recolorable": true},
+    {"uid": "home_lantern",   "type": "floor_lantern", "col": 9,  "row": 8,  "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_plant4",    "type": "small_plant",   "col": 9,  "row": 6,  "w": 1, "h": 1, "dir": "se", "movable": true},
+    {"uid": "home_vase",      "type": "iznik_vase",    "col": 12, "row": 8,  "w": 1, "h": 1, "dir": "se", "color": "#28557c", "movable": true, "recolorable": true},
 
-    // Central Cream Limestone Hallway (cols 6..7, rows 6..11)
-    {"uid": "h73_slip",       "type": "slippers",      "col": 7,  "row": 10, "w": 1, "h": 1, "walkable": true},
-    {"uid": "home_exit",      "type": "door_out",      "col": 6,  "row": 11, "w": 1, "h": 1, "dir": "se", "walkable": true, "portal": {"targetMap": "outdoor", "targetCol": 3.5, "targetRow": 8.3}}
+    // Central Cream Limestone Hallway (cols 7..8, rows 6..11)
+    {"uid": "h73_slip",       "type": "slippers",      "col": 8,  "row": 10, "w": 1, "h": 1, "walkable": true},
+    {"uid": "home_exit",      "type": "door_out",      "col": 7,  "row": 11, "w": 1, "h": 1, "dir": "se", "walkable": true, "portal": {"targetMap": "outdoor", "targetCol": 3.5, "targetRow": 8.3}}
   ];
 }
 
@@ -86,7 +91,7 @@ export function buildMaps(homeObjects) {
     { uid: "ext_cafe",    type: "bldg_cafe",   col: 7,  row: 1,  w: 5, h: 6, solid: true, labelKey: "loc_cafe",   doorUid: "door_cafe" },
     { uid: "ext_shop",    type: "bldg_shop",   col: 13, row: 1,  w: 5, h: 6, solid: true, labelKey: "loc_shop",   doorUid: "door_shop" },
     { uid: "ext_mosque",  type: "bldg_mosque", col: 19, row: 1,  w: 4, h: 6, solid: true, labelKey: "loc_mosque", doorUid: "door_mosque" },
-    { uid: "door_home",   type: "door_home",   col: 3,  row: 7,  w: 1, h: 1, walkable: true, portal: { targetMap: "home",   targetCol: 6.5, targetRow: 10.2 } },
+    { uid: "door_home",   type: "door_home",   col: 3,  row: 7,  w: 1, h: 1, walkable: true, portal: { targetMap: "home",   targetCol: 7.5, targetRow: 9.5 } },
     { uid: "door_cafe",   type: "door_cafe",   col: 9,  row: 7,  w: 1, h: 1, walkable: true, portal: { targetMap: "cafe",   targetCol: 5.5, targetRow: 8.2 } },
     { uid: "door_shop",   type: "door_shop",   col: 15, row: 7,  w: 1, h: 1, walkable: true, portal: { targetMap: "shop",   targetCol: 4.5, targetRow: 8.2 } },
     { uid: "door_mosque", type: "door_mosque", col: 20, row: 7,  w: 2, h: 1, walkable: true, portal: { targetMap: "mosque", targetCol: 6.5, targetRow: 9.2 } },
@@ -97,6 +102,14 @@ export function buildMaps(homeObjects) {
     { uid: "st_lamp1",     type: "street_lamp", col: 6,  row: 7, w: 1, h: 1 },
     { uid: "st_cafe_t1",   type: "cafe_table",  col: 7,  row: 7, w: 1, h: 1 },
     { uid: "st_cafe_t2",   type: "cafe_table",  col: 11, row: 7, w: 1, h: 1 },
+    { uid: "st_cafe_ch1",  type: "cafe_chair",  col: 8,  row: 7, w: 1, h: 1 },
+    { uid: "st_cafe_ch2",  type: "cafe_chair",  col: 10, row: 7, w: 1, h: 1 },
+    { uid: "st_tree_av1",  type: "olive_tree",  col: 5,  row: 11, w: 1, h: 1 },
+    { uid: "st_tree_av2",  type: "olive_tree",  col: 18, row: 11, w: 1, h: 1 },
+    { uid: "st_bench_av1", type: "bench",       col: 8,  row: 11, w: 2, h: 1, dir: "nw" },
+    { uid: "st_bench_av2", type: "bench",       col: 14, row: 11, w: 2, h: 1, dir: "nw" },
+    { uid: "st_planter_av1", type: "planter_box", col: 12, row: 7, w: 1, h: 1 },
+    { uid: "st_lamp_av2",  type: "street_lamp", col: 12, row: 11, w: 1, h: 1 },
     { uid: "st_lamp2",     type: "street_lamp", col: 12, row: 7, w: 1, h: 1 },
     { uid: "o73_planter3", type: "planter_box", col: 14, row: 7, w: 1, h: 1 },
     { uid: "o73_planter4", type: "planter_box", col: 16, row: 7, w: 1, h: 1 },
@@ -135,13 +148,13 @@ export function buildMaps(homeObjects) {
   }
   const inR = (c, r, c0, c1, r0, r1) => c >= c0 && c <= c1 && r >= r0 && r <= r1;
 
-  // HOME (13x12): 5 connected rooms around central cream limestone hallway
+  // HOME (13x12): Concept-matched proportions — spacious 6x6 Living Room & cozy 4x4 Prayer Nook!
   const homeTiles = makeFloor(13, 12, (c, r) => {
     if (inR(c, r, 1, 5, 1, 5))   return "oak_wood";     // Bedroom
     if (inR(c, r, 6, 12, 1, 5))  return "zellige_bath"; // Kitchen + Dining
-    if (inR(c, r, 1, 5, 6, 11))  return "oak_wood";     // Living Room
-    if (inR(c, r, 6, 7, 6, 11))  return "limestone";    // Central Hallway
-    if (inR(c, r, 8, 12, 6, 10)) return "zellige_bath"; // Prayer Room + Wudu
+    if (inR(c, r, 1, 6, 6, 11))  return "oak_wood";     // Spacious Living Room (6x6)
+    if (inR(c, r, 7, 8, 6, 11))  return "limestone";    // Central Hallway (2x6)
+    if (inR(c, r, 9, 12, 6, 9))  return "zellige_bath"; // Cozy Prayer Nook + Wudu (4x4)
     return null;
   });
 
@@ -204,7 +217,10 @@ export function buildMaps(homeObjects) {
     {"uid": "cf_lamp2",  "type": "floor_lantern", "col": 1,  "row": 7, "w": 1, "h": 1},
     {"uid": "cf_lamp3",  "type": "floor_lantern", "col": 12, "row": 8, "w": 1, "h": 1},
     {"uid": "cf_p3",     "type": "pendant_lamp",  "col": 5,  "row": 3, "w": 1, "h": 1, "walkable": true, "hanging": true},
-    {"uid": "cf_plant3", "type": "small_plant",   "col": 12, "row": 9, "w": 1, "h": 1}
+    {"uid": "cf_plant3", "type": "small_plant",   "col": 12, "row": 9, "w": 1, "h": 1},
+    {"uid": "cf_plant4", "type": "small_plant",   "col": 9,  "row": 4, "w": 1, "h": 1},
+    {"uid": "cf_vase2",  "type": "iznik_vase",    "col": 1,  "row": 5, "w": 1, "h": 1},
+    {"uid": "cf_lamp4",  "type": "floor_lantern", "col": 9,  "row": 9, "w": 1, "h": 1}
   ];
 
   const shopObjects = [
@@ -231,6 +247,10 @@ export function buildMaps(homeObjects) {
     {"uid": "sh_p2",      "type": "pendant_lamp",  "col": 8,  "row": 4, "w": 1, "h": 1, "walkable": true, "hanging": true},
     {"uid": "sh_plant2",  "type": "small_plant",   "col": 10, "row": 9, "w": 1, "h": 1},
     {"uid": "sh_cush1",   "type": "floor_cushion", "col": 8,  "row": 6, "w": 1, "h": 1},
+    {"uid": "sh_shelf5",  "type": "shop_shelf",    "col": 10, "row": 2, "w": 1, "h": 2, "dir": "ne"},
+    {"uid": "sh_plant3",  "type": "small_plant",   "col": 7,  "row": 9, "w": 1, "h": 1},
+    {"uid": "sh_plant4",  "type": "small_plant",   "col": 6,  "row": 6, "w": 1, "h": 1},
+    {"uid": "sh_vase3",   "type": "iznik_vase",    "col": 3,  "row": 6, "w": 1, "h": 1},
     {"uid": "sh_exit",    "type": "door_out",      "col": 4,  "row": 9, "w": 1, "h": 1, "walkable": true, "portal": {"targetMap": "outdoor", "targetCol": 15.5, "targetRow": 8.3}}
   ];
 
@@ -267,13 +287,15 @@ export function buildMaps(homeObjects) {
       wallColor: "#f5efe3", trimColor: "#c9bba6",
       dividers: [
         // Bedroom <-> Living Room (archway at col 4)
-        { type: "row", at: 6, from: 1, to: 6, arches: [4], sconces: [2] },
+        { type: "row", at: 6, from: 1, to: 7, arches: [4], sconces: [2] },
         // Bedroom <-> Kitchen (archway at row 4)
         { type: "col", at: 6, from: 1, to: 6, arches: [4], sconces: [2] },
-        // Kitchen <-> Prayer Room (archway at col 9)
-        { type: "row", at: 6, from: 8, to: 13, arches: [9], sconces: [11] },
-        // Central Hallway <-> Prayer Room (archway at row 7)
-        { type: "col", at: 8, from: 6, to: 11, arches: [7], sconces: [9] }
+        // Living Room <-> Central Hallway (wide double archway at rows 8..9!)
+        { type: "col", at: 7, from: 6, to: 12, arches: [8, 9], sconces: [7, 10] },
+        // Kitchen <-> Prayer Nook (archway at col 10)
+        { type: "row", at: 6, from: 9, to: 13, arches: [10], sconces: [11] },
+        // Central Hallway <-> Prayer Nook (archway at row 7)
+        { type: "col", at: 9, from: 6, to: 10, arches: [7], sconces: [8] }
       ]
     },
     cafe: {

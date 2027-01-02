@@ -43,9 +43,9 @@ function createFreshState(lang = "ko", name = "아미나", gender = "female", to
     shoesPlaced: false,
     needs: { energy: 86, hunger: 80, hygiene: 84, social: 74, fun: 78, deen: 82 },
     currentMap: "home",
-    player: { col: 6.5, row: 7.2, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
+    player: { col: 7.5, row: 8.2, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
     homeObjects: createDefaultHomeObjects(),
-    layoutVersion: 90,
+    layoutVersion: 94,
     inventory: [],        // [{ id, qty }]
     unlockedShop: [],     // shop item ids unlocked (wardrobe/tasbih)
     friendships: {},      // npcId -> 0..100

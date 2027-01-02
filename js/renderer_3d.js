@@ -175,23 +175,25 @@ function createCharacterInstance(gender) {
         const root = gltf.scene;
         const mats = {};
         const parts = {};
+        const NO_FACE_SHADOW_CAST = new Set(["HijabHead", "HijabShawl", "MaleKufi", "HairMale", "BrowL", "BrowR", "LashL", "LashR", "EyeL", "EyeR"]);
+        const NO_SHADOW_RECV = new Set(["HeadMesh", "EyeL", "EyeR", "HandL", "HandR", "Face", "Face.baked"]);
         root.traverse(n => {
           if (n.isMesh) {
             parts[n.name] = n;
-            n.castShadow = true;
-            n.receiveShadow = true;
+            n.castShadow = !NO_FACE_SHADOW_CAST.has(n.name);
+            n.receiveShadow = !NO_SHADOW_RECV.has(n.name);
             if (n.material) {
               const mn = n.material.name || "";
               if (mn && mats[mn]) {
                 n.material = mats[mn];
               } else {
                 const cloned = n.material.clone();
-                if (mn === "MatFace" || mn === "MatFaceSkin" || mn.includes("_EYE") || mn.includes("_FACE")) {
+                if (mn === "MatSkin" || mn === "MatFace" || mn === "MatFaceSkin" || mn === "MatEyes" || mn.includes("_EYE") || mn.includes("_FACE")) {
                   cloned.side = THREE.DoubleSide;
                   if (cloned.isMeshStandardMaterial && cloned.map) {
                     cloned.emissiveMap = cloned.map;
-                    cloned.emissive = new THREE.Color(0xffffff);
-                    cloned.emissiveIntensity = mn.includes("EyeHighlight") ? 0.65 : 0.30;
+                    cloned.emissive = new THREE.Color(0xfff5ec);
+                    cloned.emissiveIntensity = (mn === "MatEyes" || mn.includes("EyeHighlight")) ? 0.22 : 0.11;
                   }
                   if (mn.includes("Eyelash") || mn.includes("Eyeline") || mn.includes("Brow") || mn.includes("Highlight") || mn.includes("EyeExtra") || mn.includes("Mouth")) {
                     cloned.alphaTest = 0.18;
@@ -347,8 +349,8 @@ export class IsoRenderer {
     this.userZoom = null;
     this.panOffsetX = 0;
     this.panOffsetY = 0;
-    this.yaw = 0.66;                    // ~38-degree Sims architectural portrait angle (matches concept!)
-    this.targetYaw = 0.66;
+    this.yaw = 0.56;                    // ~38-degree Sims architectural portrait angle (matches concept!)
+    this.targetYaw = 0.56;
     this._camInit = false;
     this._qaCam = null;
 
@@ -390,9 +392,14 @@ export class IsoRenderer {
     this.scene.add(this.sunLight.target);
 
     // Warm subtle fill from opposite side so shadows stay luminous
-    this.fillLight = new THREE.DirectionalLight(0xffe2ba, 0.34);
+    this.fillLight = new THREE.DirectionalLight(0xffe2ba, 0.38);
     this.fillLight.position.set(14, 10, -10);
     this.scene.add(this.fillLight);
+
+    // Subtle warm back-rim light for semi-realistic character & furniture separation
+    this.rimLight = new THREE.DirectionalLight(0xfff2d8, 0.36);
+    this.rimLight.position.set(8, 14, 16);
+    this.scene.add(this.rimLight);
 
     this.mapGroup = new THREE.Group();
     this.objGroup = new THREE.Group();
@@ -413,7 +420,11 @@ export class IsoRenderer {
     this.lastTime = performance.now();
 
     // Shared architectural materials
-    this.matPlaster = new THREE.MeshStandardMaterial({ map: getTexture("plaster", 2, 2), color: 0xf5ede0, roughness: 0.88 });
+    const wallBakedTex = new THREE.TextureLoader().load("assets/v9/textures/wall_baked_v92.webp");
+    wallBakedTex.colorSpace = THREE.SRGBColorSpace;
+    wallBakedTex.wrapS = THREE.RepeatWrapping;
+    wallBakedTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.matPlaster = new THREE.MeshStandardMaterial({ map: wallBakedTex, color: 0xfbf4e8, roughness: 0.86 });
     this.matWallCap = new THREE.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.78 });
     this.matBaseboard = new THREE.MeshStandardMaterial({ color: 0xe6dccb, roughness: 0.65 });
     this.matWinWood = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.48 });
@@ -514,13 +525,13 @@ export class IsoRenderer {
     }
 
     const tileMats = {
-      oak_wood:      new THREE.MeshStandardMaterial({ map: getV9Texture("wood_v9", 0.36, 0.36), color: map.id === "home" ? 0x865d3f : 0xcfb89a, roughness: 0.30, metalness: 0.05 }),
+      oak_wood:      new THREE.MeshStandardMaterial({ map: getV9Texture("wood_v9", 0.36, 0.36), color: map.id === "shop" ? 0xf5e8d6 : 0xf0dcc4, roughness: 0.34, metalness: 0.04 }),
       herringbone:   new THREE.MeshStandardMaterial({ map: getV9Texture("wood_v9", 0.36, 0.36), color: 0xe6d2be, roughness: 0.38 }),
       zellige_bath:  new THREE.MeshStandardMaterial({ map: getV9Texture("zellige_v9", 0.42, 0.42), roughness: 0.34 }),
       kitchen_tile:  new THREE.MeshStandardMaterial({ map: getV9Texture("zellige_v9", 0.42, 0.42), roughness: 0.34 }),
       limestone:     new THREE.MeshStandardMaterial({ map: getV9Texture("limestone_v9", 0.45, 0.45), roughness: 0.46 }),
       travertine:    new THREE.MeshStandardMaterial({ map: getV9Texture("limestone_v9", 0.45, 0.45), roughness: 0.46 }),
-      mosque_carpet: new THREE.MeshStandardMaterial({ map: getTexture("carpet", 1, 1), roughness: 0.88 }),
+      mosque_carpet: new THREE.MeshStandardMaterial({ map: getV9Texture("mosque_carpet_v94", 0.5, 0.5), roughness: 0.88 }),
       marble:        new THREE.MeshStandardMaterial({ map: getTexture("marble", 0.5, 0.5), roughness: 0.24 }),
       grass:         new THREE.MeshStandardMaterial({ map: getTexture("grass", 0.4, 0.4), roughness: 0.88 }),
       border_grass:  new THREE.MeshStandardMaterial({ map: getTexture("grass", 0.4, 0.4), color: 0xd0d8c8, roughness: 0.90 }),
@@ -549,8 +560,8 @@ export class IsoRenderer {
     }
 
         // Blender Cycles baked GI / diagonal window sunbeams / lantern glow / corner AO lightmap on Home!
-    if (map.id === "home") {
-      const lmTex = new THREE.TextureLoader().load("assets/v9/textures/home_lightmap.webp");
+    if (map.id === "home" || map.id === "cafe" || map.id === "shop" || map.id === "mosque") {
+      const lmTex = new THREE.TextureLoader().load(`assets/v9/textures/${map.id}_lightmap.webp`);
       lmTex.colorSpace = THREE.SRGBColorSpace;
       const lmGeo = new THREE.PlaneGeometry(map.cols, map.rows);
       lmGeo.rotateX(-Math.PI * 0.5);
@@ -571,7 +582,19 @@ export class IsoRenderer {
       return;
     }
 
-    this.scene.background = new THREE.Color(0x3a352e);
+    this.scene.background = new THREE.Color(0xcabca6);
+    // Warm sunlit limestone courtyard surround apron (eliminates ugly dark background void!)
+    const bnd = this.getMapBounds(map);
+    const apronMat = new THREE.MeshStandardMaterial({
+      map: getV9Texture("limestone_v9", 10, 10),
+      color: 0xd4c6b0,
+      roughness: 0.92
+    });
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(54, 54), apronMat);
+    apron.rotation.x = -Math.PI * 0.5;
+    apron.position.set(bnd.cx, -0.17, bnd.cz);
+    apron.receiveShadow = true;
+    this.mapGroup.add(apron);
     const H = map.id === "mosque" ? 2.65 : 2.28;
     const T = 0.24;
     const lowH = 0.34;
@@ -653,7 +676,7 @@ export class IsoRenderer {
     emitRuns(runs.east,  (c, r0, len) => buildOuterSegment(c + T * 0.5, r0 + len * 0.5, len, false,  1,  0, false));
 
     // 3. Full-height thick interior partition walls with REAL 3D arched doorways & warm sconces!
-    const divH = Math.min(1.98, H - 0.28);
+    const divH = Math.min(1.80, H - 0.42);
     const archGeo = createArchedWallGeo(1.0, divH, T);
     for (const d of map.dividers || []) {
       for (let t = d.from; t < d.to; t++) {
@@ -691,26 +714,61 @@ export class IsoRenderer {
       }
     }
 
-    // 3b. Framed Islamic geometric arabesque art on Home Bedroom & Living Room walls!
+    // 3b. Framed Islamic geometric & botanical art across Home, Cafe & Shop walls (zero text, zero faces!)
     if (map.id === "home") {
-      const artBed = createFramedArt(this.matWinWood);
-      artBed.position.set(1.02, 1.48, 3.0);
-      artBed.rotation.y = Math.PI * 0.5;
-      this.mapGroup.add(artBed);
-      const artLiv = createFramedArt(this.matWinWood);
-      artLiv.position.set(2.4, 1.42, 6.14);
-      this.mapGroup.add(artLiv);
+      for (const [ax, ay, az, ry] of [
+        [1.02, 1.46, 3.0, Math.PI * 0.5],   // Bedroom west wall
+        [3.1,  1.42, 6.14, 0],              // Living Room north divider wall
+        [1.02, 1.46, 8.2, Math.PI * 0.5],   // Living Room west wall above credenza
+        [10.8, 1.46, 1.04, 0],              // Dining area art
+      ]) {
+        const art = createFramedArt(this.matWinWood);
+        art.position.set(ax, ay, az);
+        art.rotation.y = ry;
+        this.mapGroup.add(art);
+      }
+    } else if (map.id === "cafe") {
+      for (const [ax, ay, az, ry] of [
+        [1.02, 1.48, 6.2, Math.PI * 0.5],
+        [4.5,  1.48, 1.04, 0],
+      ]) {
+        const art = createFramedArt(this.matWinWood);
+        art.position.set(ax, ay, az);
+        art.rotation.y = ry;
+        this.mapGroup.add(art);
+      }
+    } else if (map.id === "shop") {
+      for (const [ax, ay, az, ry] of [
+        [1.02, 1.48, 3.5, Math.PI * 0.5],
+        [6.5,  1.48, 1.04, 0],
+      ]) {
+        const art = createFramedArt(this.matWinWood);
+        art.position.set(ax, ay, az);
+        art.rotation.y = ry;
+        this.mapGroup.add(art);
+      }
     }
 
     // 4. Warm golden interior point lights (dining pendant, living room, prayer room)
     if (map.id === "home") {
       for (const [lx, ly, lz, inten] of [
-        [9.0, 2.2, 3.8, 2.4],   // Dining chandelier glow
-        [3.2, 1.9, 8.2, 1.8],   // Living room warm glow
-        [9.8, 1.5, 8.5, 2.0],   // Prayer room brass lantern glow
-        [2.5, 1.6, 2.5, 1.5]    // Bedroom bedside lamp glow
+        [9.0, 2.2, 3.8, 2.6],   // Dining chandelier glow
+        [3.2, 1.9, 8.2, 2.2],   // Living room warm glow
+        [10.2, 1.5, 7.8, 2.0],  // Prayer nook brass lantern glow
+        [2.5, 1.6, 2.5, 1.9]    // Bedroom bedside lamp glow
       ]) {
-        const pl = new THREE.PointLight(0xffcb78, inten, 7.5, 1.6);
+        const pl = new THREE.PointLight(0xffcb78, inten, 8.0, 1.5);
+        pl.position.set(lx, ly, lz);
+        this.mapGroup.add(pl);
+      }
+    } else if (map.id === "cafe" || map.id === "shop" || map.id === "mosque") {
+      const lights = map.id === "cafe"
+        ? [[4.5, 2.1, 5.2, 2.4], [8.5, 2.1, 2.5, 2.0], [11.0, 1.8, 6.5, 1.8]]
+        : map.id === "shop"
+        ? [[4.5, 2.1, 3.5, 2.4], [8.5, 2.1, 4.5, 2.2], [4.5, 1.9, 8.0, 1.6]]
+        : [[6.0, 2.5, 4.0, 2.8], [3.0, 2.2, 3.5, 1.8], [9.5, 2.2, 3.5, 1.8]];
+      for (const [lx, ly, lz, inten] of lights) {
+        const pl = new THREE.PointLight(0xffcc7e, inten, 8.5, 1.5);
         pl.position.set(lx, ly, lz);
         this.mapGroup.add(pl);
       }
@@ -792,11 +850,22 @@ export class IsoRenderer {
       this.objMeshes.set(obj.uid, { group: container, sig });
 
       if (obj.type === "kilim_rug") {
-        const rugMat = new THREE.MeshStandardMaterial({ map: getV9Texture("rug", 1, 1), roughness: 0.90 });
-        const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.024, h * 0.96), rugMat);
-        rugMesh.position.y = 0.012;
+        const rx = w >= h ? 1 : (w / h);
+        const ry = h >= w ? 1 : (h / w);
+        const rugTex = getV9Texture("rug", rx, ry);
+        const rugMat = new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.88 });
+        const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(w * 0.95, 0.022, h * 0.95), rugMat);
+        rugMesh.position.y = 0.011;
         rugMesh.receiveShadow = true;
         container.add(rugMesh);
+        // Subtle cream woven end fringes
+        const fringeMat = new THREE.MeshStandardMaterial({ color: 0xeee4d0, roughness: 0.92 });
+        for (const sgn of [-1, 1]) {
+          const fr = new THREE.Mesh(new THREE.BoxGeometry(w * 0.93, 0.012, 0.08), fringeMat);
+          fr.position.set(0, 0.007, sgn * (h * 0.475 + 0.035));
+          fr.receiveShadow = true;
+          container.add(fr);
+        }
       } else if (AVAILABLE_GLBS.has(GLB_ALIAS[obj.type] || obj.type)) {
         const glbKey = GLB_ALIAS[obj.type] || obj.type;
         loadFurnitureTemplate(glbKey).then(tpl => {
@@ -833,7 +902,8 @@ export class IsoRenderer {
 
   _applyCharAppearance(rec, gender, toneId, outfit, npcMeta) {
     const toneObj = SKIN_TONES.find(s => s.id === toneId) || SKIN_TONES[2];
-    if (rec.mats.MatSkin && toneObj) rec.mats.MatSkin.color.set(toneObj.skin).lerp(new THREE.Color(0xffffff), 0.35);
+    if (rec.mats.MatSkin && toneObj) rec.mats.MatSkin.color.set(toneObj.skin).lerp(new THREE.Color(0xffffff), 0.74);
+    if (rec.mats.MatHands && toneObj) rec.mats.MatHands.color.set(toneObj.skin).lerp(new THREE.Color(0xffffff), 0.30);
     if (rec.mats.MatFaceSkin && toneObj) {
       rec.mats.MatFaceSkin.color.set(toneObj.skin).lerp(new THREE.Color(0xffffff), 0.48);
     }
@@ -867,7 +937,8 @@ export class IsoRenderer {
       if (rec.mats.MatHair)  rec.mats.MatHair.color.set(isSilver ? "#c8c6c2" : (toneObj?.hair || "#1d1613"));
     }
     // Scale neighborhood kids gracefully (~0.78 height)
-    const sc = npcMeta?.age === "kid" ? 0.78 : 1.0;
+    const hVar = npcMeta?.id ? (0.96 + ((npcMeta.id.charCodeAt(0) + npcMeta.id.length) % 9) * 0.011) : 1.0;
+    const sc = npcMeta?.age === "kid" ? 0.88 : (hVar * 1.16);
     rec.root.scale.set(sc, sc, sc);
   }
 
@@ -934,7 +1005,7 @@ export class IsoRenderer {
 
     // Floating spinning green Sims plumbob above player
     if (this.plumbob) {
-      this.plumbob.position.set(state.player.col, 2.04 + Math.sin(now * 0.0032) * 0.06, state.player.row);
+      this.plumbob.position.set(state.player.col, 2.34 + Math.sin(now * 0.0032) * 0.06, state.player.row);
       this.plumbob.rotation.y = now * 0.0018;
     }
 
@@ -991,12 +1062,19 @@ export class IsoRenderer {
     this.zoom = this.userZoom !== null ? Math.min(5.50, Math.max(0.50, this.userZoom)) : baseZoom;
 
     // Default indoor distance fills the 390x844 phone portrait screen richly like the Sims concept!
-    const baseDist = map.indoor ? (this.width < 500 ? 27.6 : 20.5) : 26.0;
+    const indoorPortraitDist = map.id === "home" ? 24.4 : (map.id === "mosque" ? 25.2 : (map.id === "cafe" ? 22.8 : 22.0));
+    const baseDist = map.indoor
+      ? (this.width < 500 ? indoorPortraitDist : 19.5)
+      : (this.width < 500 ? 29.5 : 25.0);
     this.camDist = baseDist / this.zoom;
 
     const panScale = 0.024;
-    let tx = map.indoor ? (state.player.col * 0.25 + b.cx * 0.75) : state.player.col;
-    let tz = map.indoor ? (state.player.row * 0.25 + b.cz * 0.75) : state.player.row;
+    let tx = map.indoor
+      ? (map.id === "home" ? (state.player.col * 0.18 + (b.cx - 0.75) * 0.82) : (state.player.col * 0.22 + b.cx * 0.78))
+      : state.player.col;
+    let tz = map.indoor
+      ? (map.id === "home" ? (state.player.row * 0.18 + (b.cz - 0.25) * 0.82) : (state.player.row * 0.22 + b.cz * 0.78))
+      : (state.player.row - 1.8);
     if (this._qaCam) { tx = this._qaCam.col; tz = this._qaCam.row; }
     else {
       // Pan along screen-projected camera right & forward axes
@@ -1014,7 +1092,7 @@ export class IsoRenderer {
       this.lookTarget.y = this.zoom > 2.0 ? 0.95 : 0.55;
     }
 
-    const elev = 0.72; // ~53 degrees Sims architectural dollhouse elevation!
+    const elev = map.indoor ? 0.84 : 0.74; // Steeper Sims architectural portrait elevation filling 390x844!
     const horiz = Math.cos(elev) * this.camDist;
     const vert  = Math.sin(elev) * this.camDist;
     const cx = this.lookTarget.x + Math.sin(this.yaw) * horiz;
