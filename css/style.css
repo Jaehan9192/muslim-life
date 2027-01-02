@@ -375,9 +375,10 @@ html, body {
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 8px;
+  padding: 8px 8px 10px;
+  flex-shrink: 0;
 }
-#dressCanvas { width: 195px; height: 195px; }
+#dressCanvas { width: 240px; height: 260px; display: block; }
 .dress-rotate-row { display: flex; align-items: center; gap: 14px; margin-top: 2px; }
 .dress-dir-lbl { font-size: 12px; color: var(--gold-soft); font-weight: 700; min-width: 48px; text-align: center; }
 
@@ -406,7 +407,7 @@ html, body {
 .dress-items {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
   align-content: start; grid-auto-rows: max-content;
-  overflow-y: auto; flex: 1; min-height: 82px;
+  overflow-y: auto; max-height: 155px; min-height: 82px;
 }
 .dress-item-btn {
   min-height: 44px; padding: 8px 10px; border-radius: 12px;
@@ -498,3 +499,54 @@ html, body {
   max-width: 90%; text-align: center;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* v7.3 Face tab */
+.face-group-title { grid-column: 1 / -1; font-size: 12px; font-weight: 800; color: var(--gold-soft); margin: 6px 2px 0; }
+.face-chip-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.face-chip {
+  min-height: 34px; padding: 4px 11px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.06); color: var(--text-main);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.face-chip.active { background: var(--emerald); border-color: var(--gold); color: #fff; }
+
+
+/* ===== MUSLIM LIFE v8 — SHOUJO PORTRAITS & WARM STORYBOOK POLISH ===== */
+.npc-portrait-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 241, 210, 0.12), rgba(20, 52, 44, 0.55));
+  border: 1.5px solid rgba(217, 180, 98, 0.45);
+  margin-bottom: 10px;
+}
+.npc-portrait-hero {
+  width: 176px;
+  height: 234px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 14px;
+  border: 2px solid rgba(229, 195, 115, 0.85);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(244, 198, 112, 0.22);
+}
+.npc-portrait-meta { text-align: center; padding: 0 6px; }
+.npc-portrait-role { font-size: 12.5px; font-weight: 700; color: #e5c373; margin-bottom: 4px; }
+.npc-portrait-quote { font-size: 13.5px; line-height: 1.45; color: #f8f2e4; }
+
+.npc-avatar-sm {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 1.5px solid rgba(217, 180, 98, 0.72);
+  flex-shrink: 0;
+  margin-inline-end: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.rotate-fab { right: 62px !important; }
