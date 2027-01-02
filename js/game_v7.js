@@ -1,3 +1,4 @@
+import { loadSpritesV72, getNpcPortraitUrl, drawPlayerPortrait } from "./sprites_v72.js";
 // Muslim Life v7 — Portrait-First Isometric Sims-Style Life Sim Controller
 import { HalalAudio } from "./audio.js";
 import {
@@ -8,9 +9,9 @@ import {
 import { LANGUAGES, t } from "./i18n_v7.js";
 import {
   createDefaultHomeObjects, buildMaps, isTileWalkable,
-  findInteractionTile, findPath, isoToScreen
+  findInteractionTile, findPath, isoToScreen, crossesDivider
 } from "./iso_world.js";
-import { IsoRenderer } from "./iso_renderer.js";
+import { IsoRenderer } from "./renderer_3d.js";
 import { drawIsoCharacter } from "./iso_character.js";
 
 const SAVE_KEY = "muslim_life_v7_save";
@@ -31,6 +32,7 @@ function createFreshState(lang = "ko", name = "아미나", gender = "female", to
     gender,
     tone,
     outfit: defaultOutfit(gender),
+    face: { shape: "oval", eyes: "almond", brows: "soft_arch", nose: "straight", beard: "none", hair: "short_neat" },
     presets: defaultPresets(gender),
     activePreset: "daily",
     day: 1,
@@ -41,8 +43,9 @@ function createFreshState(lang = "ko", name = "아미나", gender = "female", to
     shoesPlaced: false,
     needs: { energy: 86, hunger: 80, hygiene: 84, social: 74, fun: 78, deen: 82 },
     currentMap: "home",
-    player: { col: 5.5, row: 7.5, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
+    player: { col: 6.5, row: 7.2, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
     homeObjects: createDefaultHomeObjects(),
+    layoutVersion: 90,
     inventory: [],        // [{ id, qty }]
     unlockedShop: [],     // shop item ids unlocked (wardrobe/tasbih)
     friendships: {},      // npcId -> 0..100
@@ -53,7 +56,7 @@ function createFreshState(lang = "ko", name = "아미나", gender = "female", to
     jumuahDoneDay: -1,
     jumuahStreak: 0,
     sfxOn: false,
-    needsOpen: true
+    needsOpen: false
   };
 }
 
@@ -96,8 +99,57 @@ function loadState() {
     state = { ...createFreshState(parsed.lang || "ko", parsed.name || "아미나", parsed.gender || "female", parsed.tone || "olive"), ...parsed };
     if (!Array.isArray(state.homeObjects) || state.homeObjects.length < 5) {
       state.homeObjects = createDefaultHomeObjects();
+    } else if (parsed.layoutVersion !== 90) {
+      // Adapt existing saves to the new floor plan, keeping colors and purchased decorations.
+      const old = state.homeObjects;
+      const fresh = createDefaultHomeObjects();
+      for (const o of fresh) {
+        const prev = old.find(x => x.uid === o.uid);
+        if (prev) {
+          if (prev.color) o.color = prev.color;
+          if (prev.accent) o.accent = prev.accent;
+        }
+      }
+      state.homeObjects = fresh;
+      const hm = buildMaps(fresh).home;
+      for (const prev of old) {
+        if (!prev.fromShopId) continue;
+        let placed = false;
+        const ow = prev.w || 1, oh = prev.h || 1;
+        for (let r = hm.rows - 2; r >= 1 && !placed; r--) {
+          for (let c = hm.cols - 2; c >= 1 && !placed; c--) {
+            let free = true;
+            for (let dc = 0; dc < ow; dc++) for (let dr = 0; dr < oh; dr++) {
+              const cc = c + dc, rr = r + dr;
+              if (!isTileWalkable(hm, cc, rr) || hm.objects.some(o => cc >= o.col && cc < o.col + (o.w || 1) && rr >= o.row && rr < o.row + (o.h || 1))) free = false;
+              if (cc >= 4 && cc <= 7 && rr >= 6) free = false;
+            }
+            if (free) {
+              fresh.push({ ...prev, col: c, row: r });
+              placed = true;
+            }
+          }
+        }
+        if (!placed) addInventoryItem(prev.fromShopId, 1);
+      }
+    }
+    if (parsed.layoutVersion !== 90) {
+      state.layoutVersion = 90;
+      const testMaps = buildMaps(state.homeObjects);
+      const cm = testMaps[state.currentMap] || testMaps.home;
+      if (cm.indoor) {
+        const entries = { home: [6.5, 10.2], cafe: [5.5, 8.2], shop: [4.5, 8.2], mosque: [6.5, 9.2] };
+        const e = entries[cm.id];
+        state.player.col = e[0]; state.player.row = e[1];
+      } else if (!isTileWalkable(cm, Math.floor(state.player.col), Math.floor(state.player.row))) {
+        state.player.col = 3.5; state.player.row = 8.3;
+      }
     }
     maps = buildMaps(state.homeObjects);
+    if (!state.face || typeof state.face !== "object") {
+      state.face = { shape: "oval", eyes: "almond", brows: "soft_arch", nose: "straight", beard: "none", hair: "short_neat" };
+    }
+    if (parsed.v72Migrated !== true) { state.needsOpen = false; state.v72Migrated = true; }
     audio.setEnabled(!!state.sfxOn);
     return true;
   } catch (_) {
@@ -149,12 +201,14 @@ function rebuildNpcsForCurrentMap() {
 
   // Ambient halal living critters: tabby house/park cat & gentle park doves
   if (state.currentMap === "home") {
-    runtime.critters = [{ kind: "cat", col: 3.6, row: 6.8, dir: "se", moving: false, timer: 2.5, tx: 3.6, ty: 6.8 }];
+    runtime.critters = [{ kind: "cat", col: 3.5, row: 9.2, dir: "se", moving: false, timer: 2.5, tx: 3.5, ty: 9.2 }];
   } else if (state.currentMap === "outdoor") {
     runtime.critters = [
       { kind: "cat",  col: 5.5,  row: 8.6,  dir: "se", moving: false, timer: 2.0, tx: 5.5, ty: 8.6 },
       { kind: "bird", col: 10.6, row: 15.8, seed: 0.4, dir: "se", moving: false, timer: 1.5, tx: 10.6, ty: 15.8 },
-      { kind: "bird", col: 13.4, row: 14.3, seed: 2.1, dir: "sw", moving: false, timer: 2.2, tx: 13.4, ty: 14.3 }
+      { kind: "bird", col: 13.4, row: 14.3, seed: 2.1, dir: "sw", moving: false, timer: 2.2, tx: 13.4, ty: 14.3 },
+      { kind: "cat",  col: 18.4, row: 12.2, dir: "sw", moving: false, timer: 3.0, tx: 18.4, ty: 12.2 },
+      { kind: "bird", col: 8.2,  row: 16.4, seed: 1.2, dir: "se", moving: false, timer: 1.8, tx: 8.2, ty: 16.4 }
     ];
   } else {
     runtime.critters = [];
@@ -284,6 +338,7 @@ function completeDoorSwap(tr) {
   state.player.pose = "idle";
   state.player.dir = tr.targetMap === "outdoor" ? "se" : "nw";
   renderer._camInit = false; // snap cleanly to entrance
+  renderer.panOffsetX = 0; renderer.panOffsetY = 0; renderer.userZoom = null;
   runtime.doorCooldown = 0.6;
   rebuildNpcsForCurrentMap();
   updateHud();
@@ -617,22 +672,66 @@ function openDressingRoom() {
 
 function renderDressingPreview() {
   const dc = $("dressCanvas");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = 240, cssH = 260;
+  if (dc.width !== cssW * dpr || dc.height !== cssH * dpr) {
+    dc.width = cssW * dpr;
+    dc.height = cssH * dpr;
+  }
   const dctx = dc.getContext("2d");
-  dctx.clearRect(0, 0, dc.width, dc.height);
-  drawIsoCharacter(dctx, {
-    x: dc.width * 0.5,
-    y: dc.height - 20,
-    scale: 2.7,
-    gender: state.gender,
-    toneId: state.tone,
-    outfit: state.outfit,
-    dir: DRESS_DIRS[dressState.dirIdx],
-    pose: "idle",
-    showPlumbob: false,
-    time: runtime.time
-  });
-  const dirNames = ["SE", "SW", "NW", "NE"];
-  $("dressDirLbl").textContent = dirNames[dressState.dirIdx];
+  dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dctx.clearRect(0, 0, cssW, cssH);
+
+  // Subtle emerald-gold spotlight pedestal under 3D character
+  const ped = dctx.createRadialGradient(cssW * 0.5, cssH - 28, 6, cssW * 0.5, cssH - 28, 68);
+  ped.addColorStop(0, "rgba(217, 180, 98, 0.36)");
+  ped.addColorStop(0.65, "rgba(31, 111, 88, 0.22)");
+  ped.addColorStop(1, "rgba(31, 111, 88, 0)");
+  dctx.fillStyle = ped;
+  dctx.beginPath();
+  dctx.ellipse(cssW * 0.5, cssH - 28, 68, 22, 0, 0, Math.PI * 2);
+  dctx.fill();
+
+  const dir = DRESS_DIRS[dressState.dirIdx];
+  const faceZoom = dressState.tab === "face";
+  const showPortrait = (dressState.dirIdx === 0) || faceZoom;
+  let drewPortrait = false;
+  if (showPortrait) {
+    // Warm golden-hour storybook glow behind shoujo portrait
+    const glow = dctx.createRadialGradient(cssW * 0.5, cssH * 0.42, 12, cssW * 0.5, cssH * 0.48, 125);
+    glow.addColorStop(0, "rgba(255, 240, 200, 0.28)");
+    glow.addColorStop(0.7, "rgba(217, 180, 98, 0.10)");
+    glow.addColorStop(1, "rgba(31, 111, 88, 0)");
+    dctx.fillStyle = glow;
+    dctx.fillRect(0, 0, cssW, cssH);
+    drewPortrait = drawPlayerPortrait(dctx, {
+      gender: state.gender,
+      toneId: state.tone,
+      outfit: state.outfit,
+      x: 0, y: 0, w: cssW, h: cssH - 8,
+      faceZoom,
+      onLoad: () => { if (!$("dressingOverlay").classList.contains("hidden")) renderDressingPreview(); }
+    });
+  }
+  if (!drewPortrait) {
+    drawIsoCharacter(dctx, {
+      x: cssW * 0.5,
+      y: cssH - 22,
+      scale: 2.35,
+      gender: state.gender,
+      toneId: state.tone,
+      outfit: state.outfit,
+      face: state.face || null,
+      dir,
+      pose: "idle",
+      walkPhase: 0,
+      showPlumbob: false,
+      shadowAlpha: 0.26,
+      time: runtime.time
+    });
+  }
+  const lbl = $("dressDirLbl");
+  if (lbl) lbl.textContent = showPortrait ? (faceZoom ? "FACE" : "PORTRAIT") : dir.toUpperCase();
 }
 
 function renderDressingUI() {
@@ -669,7 +768,7 @@ function renderDressingUI() {
   prRow.appendChild(saveBtn);
 
   // Category Tabs
-  const tabs = ["look", "head", "main", "outer", "shoes", "bag", "acc"];
+  const tabs = ["look", "face", "head", "main", "outer", "shoes", "bag", "acc"];
   const tabRow = $("dressTabs");
   tabRow.innerHTML = "";
   for (const tb of tabs) {
@@ -721,6 +820,43 @@ function renderDressingUI() {
         saveState();
       };
       itemsEl.appendChild(b);
+    }
+    return;
+  }
+
+  if (dressState.tab === "face") {
+    const face = state.face || (state.face = { shape: "oval", eyes: "almond", brows: "soft_arch", nose: "straight", beard: "none", hair: "short_neat" });
+    const groups = [
+      ["shape", ["oval", "round", "long", "square", "heart"]],
+      ["eyes", ["almond", "big_round", "wide_bright", "gentle_narrow", "mature"]],
+      ["brows", ["soft_arch", "thick_bold", "straight", "high_arch", "grey_bushy"]],
+      ["nose", ["straight", "button", "prominent", "wide"]]
+    ];
+    if (state.gender === "male") {
+      groups.push(["beard", ["none", "stubble", "trimmed", "full", "grey_full", "sunnah", "goatee"]]);
+      groups.push(["hair", ["short_neat", "wavy_part", "curly_crop", "silver_neat"]]);
+    }
+    for (const [gk, opts] of groups) {
+      const h = document.createElement("div");
+      h.className = "face-group-title";
+      h.textContent = T("face_" + gk);
+      itemsEl.appendChild(h);
+      const row = document.createElement("div");
+      row.className = "face-chip-row";
+      for (const op of opts) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "face-chip" + (face[gk] === op ? " active" : "");
+        b.textContent = T("face_" + gk + "_" + op);
+        b.onclick = () => {
+          audio.tap();
+          face[gk] = op;
+          renderDressingUI();
+          saveState();
+        };
+        row.appendChild(b);
+      }
+      itemsEl.appendChild(row);
     }
     return;
   }
@@ -977,6 +1113,7 @@ function openResidentsModal() {
       const row = document.createElement("div");
       row.className = "card-row";
       row.innerHTML =
+        '<img class="npc-avatar-sm" src="' + getNpcPortraitUrl(npc.id) + '" alt="' + T("npc_name_" + npc.id) + '" />' +
         '<div class="card-info"><div class="card-title">' + T("npc_name_" + npc.id) + ' · Lv.' + lvl + '</div>' +
         '<div class="card-sub">' + T("npc_role_" + npc.id) + ' · 📍 ' + T("loc_" + loc) + '</div></div>';
       body.appendChild(row);
@@ -989,10 +1126,15 @@ function openNpcModal(npc) {
   const lvl = Math.min(5, 1 + Math.floor(pts / 20));
   const greeted = state.greetedToday.includes(npc.id);
   openModal(T("npc_name_" + npc.id) + " · Lv." + lvl, (body) => {
-    const greetP = document.createElement("div");
-    greetP.className = "card-row";
-    greetP.innerHTML = '<div class="card-info"><div class="card-title">' + T("npc_role_" + npc.id) + '</div><div class="card-sub">"' + T("npc_greet_" + npc.id) + '"</div></div>';
-    body.appendChild(greetP);
+    const hero = document.createElement("div");
+    hero.className = "npc-portrait-wrap";
+    hero.innerHTML =
+      '<img class="npc-portrait-hero" src="' + getNpcPortraitUrl(npc.id) + '" alt="' + T("npc_name_" + npc.id) + '" />' +
+      '<div class="npc-portrait-meta">' +
+        '<div class="npc-portrait-role">' + T("npc_role_" + npc.id) + '</div>' +
+        '<div class="npc-portrait-quote">“' + T("npc_greet_" + npc.id) + '”</div>' +
+      '</div>';
+    body.appendChild(hero);
 
     const bGreet = document.createElement("button");
     bGreet.className = greeted ? "btn-outline" : "btn-gold";
@@ -1278,15 +1420,75 @@ function setupJoystick() {
   zone.addEventListener("pointercancel", resetJoy);
 }
 
-// ===== CANVAS TAP-TO-WALK & TAP-TO-INTERACT =====
+// ===== CANVAS PINCH-TO-ZOOM, DRAG-TO-PAN, WHEEL ZOOM & TAP-TO-WALK =====
 function setupCanvasTap() {
-  let downX = 0, downY = 0;
+  const ptrs = new Map();
+  let downX = 0, downY = 0, lastX = 0, lastY = 0;
+  let movedDist = 0, pinchDist0 = 0, pinchZoom0 = 1, pinchAng0 = 0, pinchYaw0 = 0, wasPinch = false;
+
+  const clampPan = () => {
+    const map = maps[state.currentMap];
+    if (!map) return;
+    const b = renderer.getMapBounds(map);
+    const maxX = Math.max(180, (b.maxX - b.minX) * 0.55);
+    const maxY = Math.max(180, (b.maxY - b.minY) * 0.55);
+    renderer.panOffsetX = Math.max(-maxX, Math.min(maxX, renderer.panOffsetX));
+    renderer.panOffsetY = Math.max(-maxY, Math.min(maxY, renderer.panOffsetY));
+  };
+
+  canvas.addEventListener("wheel", (e) => {
+    if (!runtime.started) return;
+    e.preventDefault();
+    const cur = renderer.userZoom !== null ? renderer.userZoom : renderer.zoom;
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    renderer.userZoom = Math.min(1.65, Math.max(0.42, cur * factor));
+  }, { passive: false });
+
   canvas.addEventListener("pointerdown", (e) => {
-    downX = e.clientX; downY = e.clientY;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) {
+      downX = lastX = e.clientX;
+      downY = lastY = e.clientY;
+      movedDist = 0;
+      wasPinch = false;
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinchDist0 = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+      pinchZoom0 = renderer.userZoom !== null ? renderer.userZoom : renderer.zoom;
+      pinchAng0 = Math.atan2(b.y - a.y, b.x - a.x);
+      pinchYaw0 = renderer.targetYaw;
+      wasPinch = true;
+    }
   });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId) || !runtime.started) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+      renderer.userZoom = Math.min(1.85, Math.max(0.50, pinchZoom0 * (dist / pinchDist0)));
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      renderer.targetYaw = pinchYaw0 - (ang - pinchAng0);
+      wasPinch = true;
+    } else if (ptrs.size === 1 && !wasPinch) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      movedDist += Math.hypot(dx, dy);
+      if (movedDist > 10) {
+        renderer.panOffsetX -= dx / renderer.zoom;
+        renderer.panOffsetY -= dy / renderer.zoom;
+        clampPan();
+      }
+    }
+  });
+
+  const endPtr = (e) => { ptrs.delete(e.pointerId); };
+  canvas.addEventListener("pointercancel", endPtr);
   canvas.addEventListener("pointerup", (e) => {
+    ptrs.delete(e.pointerId);
     if (!runtime.started || runtime.transition) return;
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 14) return;
+    if (wasPinch || movedDist > 14 || Math.hypot(e.clientX - downX, e.clientY - downY) > 14) return;
     const rect = canvas.getBoundingClientRect();
     const vx = e.clientX - rect.left;
     const vy = e.clientY - rect.top;
@@ -1426,10 +1628,12 @@ function tick(ts) {
       const dRow = (joy.vy - joy.vx) * speed * dt;
       const nextC = pl.col + dCol;
       const nextR = pl.row + dRow;
-      if (isTileWalkable(map, Math.floor(nextC), Math.floor(pl.row))) pl.col = nextC;
-      if (isTileWalkable(map, Math.floor(pl.col), Math.floor(nextR))) pl.row = nextR;
+      if (isTileWalkable(map, Math.floor(nextC), Math.floor(pl.row)) && !crossesDivider(map, Math.floor(pl.col), Math.floor(pl.row), Math.floor(nextC), Math.floor(pl.row))) pl.col = nextC;
+      if (isTileWalkable(map, Math.floor(pl.col), Math.floor(nextR)) && !crossesDivider(map, Math.floor(pl.col), Math.floor(pl.row), Math.floor(pl.col), Math.floor(nextR))) pl.row = nextR;
       pl.pose = "walk";
       pl.walkPhase += dt * 11;
+      renderer.panOffsetX *= Math.max(0, 1 - dt * 3.5);
+      renderer.panOffsetY *= Math.max(0, 1 - dt * 3.5);
       pl.dir = dCol >= 0 ? (dRow >= 0 ? "se" : "ne") : (dRow >= 0 ? "sw" : "nw");
     } else if (runtime.path.length > 0) {
       const nxt = runtime.path[0];
@@ -1453,6 +1657,8 @@ function tick(ts) {
         pl.row += (dy / dist) * step;
         pl.pose = "walk";
         pl.walkPhase += dt * 11;
+      renderer.panOffsetX *= Math.max(0, 1 - dt * 3.5);
+      renderer.panOffsetY *= Math.max(0, 1 - dt * 3.5);
         pl.dir = dx >= 0 ? (dy >= 0 ? "se" : "ne") : (dy >= 0 ? "sw" : "nw");
       }
     } else {
@@ -1609,9 +1815,10 @@ $("btnPrayer").onclick = () => { audio.tap(); advancePrayerTime(false); };
 $("jumuahBanner").onclick = () => { audio.tap(); openJumuahModal(); };
 $("actionSheetClose").onclick = () => { audio.tap(); closeActionSheet(); };
 $("modalClose").onclick = () => { audio.tap(); closeModal(); };
+if ($("btnRotate")) $("btnRotate").onclick = () => { audio.tap(); renderer.rotateBy(Math.PI * 0.5); };
 $("btnZoom").onclick = () => {
   audio.tap();
-  renderer.userZoom = renderer.userZoom === null ? 1.12 : (renderer.userZoom < 1.25 ? 1.30 : null);
+  renderer.panOffsetX = 0; renderer.panOffsetY = 0; renderer.userZoom = renderer.userZoom === null ? 1.42 : (renderer.userZoom > 1.2 ? 0.74 : null);
 };
 
 // Dressing room buttons
@@ -1620,6 +1827,7 @@ $("btnRotLeft").onclick = () => { audio.tap(); dressState.dirIdx = (dressState.d
 $("btnRotRight").onclick = () => { audio.tap(); dressState.dirIdx = (dressState.dirIdx + 1) % 4; renderDressingPreview(); };
 
 // Title buttons
+loadSpritesV72().then(() => { if (!$("dressingOverlay").classList.contains("hidden")) renderDressingPreview(); });
 const hasSave = loadState();
 if (hasSave) $("btnContinue").classList.remove("hidden");
 $("btnStartNew").onclick = () => { audio.tap(); openSetupModal(); };
@@ -1654,12 +1862,31 @@ window.__ML7 = {
   },
   setLang: (code) => { state.lang = code; applyLanguage(); },
   openDressing: () => openDressingRoom(),
+  panBy: (dx, dy) => { renderer.panOffsetX += dx; renderer.panOffsetY += dy; },
+  setView: (zoom, col, row, yaw) => {
+    renderer.userZoom = zoom;
+    if (yaw !== undefined) { renderer.yaw = yaw; renderer.targetYaw = yaw; }
+    if (col !== undefined) {
+      renderer._qaCam = { col, row };
+      renderer.lookTarget.set(col, 0.55, row);
+    } else { renderer._qaCam = null; }
+  },
+  rotate90: () => { renderer.rotateBy(Math.PI * 0.5); },
+  setGender: (g) => { state.gender = g; },
+  openNpcById: (id) => { const n = TOWNSPEOPLE.find(x => x.id === id); if (n) openNpcModal(n); },
   openShop: () => openShopModal("goods"),
   openJumuah: () => openJumuahModal(),
   toggleDecorate: (on) => toggleDecorateMode(on),
   walkToObj: (uid, actionId) => {
     const o = maps[state.currentMap].objects.find(x => x.uid === uid);
     if (o) walkToAndExecute(o, actionId);
+  },
+  goMap: (mapId, col, row) => {
+    runtime.doorCooldown = 0; runtime.transition = null;
+    state.currentMap = mapId;
+    if (col !== undefined) state.player.col = col;
+    if (row !== undefined) state.player.row = row;
+    rebuildNpcsForCurrentMap(); renderer._camInit = false; updateHud();
   },
   enterPortal: (uid) => {
     const o = maps[state.currentMap].objects.find(x => x.uid === uid);

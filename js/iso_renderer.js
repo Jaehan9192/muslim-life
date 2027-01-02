@@ -5,6 +5,8 @@
 import { TILE_W, TILE_H, isoToScreen } from "./iso_world.js";
 import { drawIsoCharacter, drawIsoCat, drawIsoBird } from "./iso_character.js";
 import { PRAYER_TIMES } from "./data_v7.js";
+import { drawWorldSprite, isSpritesReady, getFloorTexture, getWorldSpriteEntry } from "./sprites_v72.js";
+import { getPaintedFloorStamp, paintedWallsReady, drawPaintedInteriorWalls, drawPaintedWallObject, drawPaintedDivider } from "./painted_surfaces_v82.js";
 
 function shade(col, amt) {
   if (!col) return "rgb(90,105,95)";
@@ -27,7 +29,10 @@ function shade(col, amt) {
 const tileCache = new Map();
 
 function getTileStamp(type, variant) {
-  const key = type + "_" + variant;
+  const texReady = (type === "grass" || type === "border_grass") ? !!getFloorTexture("grass")
+    : (type === "oak_wood" || type === "herringbone") ? !!getFloorTexture("wood")
+    : (type === "zellige_bath") ? !!getFloorTexture("zellige") : false;
+  const key = type + "_" + variant + (texReady ? "_p" : "");
   if (tileCache.has(key)) return tileCache.get(key);
 
   const scale = 2;
@@ -54,6 +59,13 @@ function getTileStamp(type, variant) {
   c.clip();
 
   if (type === "grass" || type === "border_grass") {
+    const gTex = getFloorTexture("grass");
+    if (gTex) {
+      const sx = alt ? 96 : 16, sy = alt ? 64 : 16;
+      c.drawImage(gTex, sx, sy, 140, 100, -hw, 0, TILE_W, TILE_H);
+      c.fillStyle = type === "border_grass" ? "rgba(38, 66, 36, 0.30)" : (alt ? "rgba(255, 238, 175, 0.08)" : "rgba(42, 72, 34, 0.05)");
+      c.fillRect(-hw, 0, TILE_W, TILE_H);
+    } else {
     const base = type === "border_grass" ? (alt ? "#4e754a" : "#476c43") : (alt ? "#6d9d5d" : "#649354");
     const grad = c.createLinearGradient(-hw, 0, hw, TILE_H);
     grad.addColorStop(0, shade(base, 8));
@@ -70,6 +82,7 @@ function getTileStamp(type, variant) {
     if (alt && type === "grass") {
       c.fillStyle = "rgba(250, 242, 185, 0.45)";
       c.beginPath(); c.arc(9, 18, 1.3, 0, Math.PI * 2); c.arc(-11, 16, 1.1, 0, Math.PI * 2); c.fill();
+    }
     }
   } else if (type === "cobble") {
     c.fillStyle = "#8a7f70"; // mortar base
@@ -95,6 +108,13 @@ function getTileStamp(type, variant) {
       c.fillRect(px, py, 1.5, 1);
     }
   } else if (type === "oak_wood" || type === "herringbone") {
+    const wTex = getFloorTexture("wood");
+    if (wTex) {
+      const sx = alt ? 88 : 12, sy = alt ? 72 : 12;
+      c.drawImage(wTex, sx, sy, 148, 110, -hw, 0, TILE_W, TILE_H);
+      c.fillStyle = type === "herringbone" ? "rgba(120, 68, 28, 0.10)" : (alt ? "rgba(255, 232, 182, 0.08)" : "rgba(0,0,0,0.03)");
+      c.fillRect(-hw, 0, TILE_W, TILE_H);
+    } else {
     const base = type === "oak_wood" ? (alt ? "#cfa06c" : "#c69661") : (alt ? "#c4915b" : "#b98650");
     c.fillStyle = base;
     c.fillRect(-hw, 0, TILE_W, TILE_H);
@@ -113,7 +133,13 @@ function getTileStamp(type, variant) {
     // Cross plank seam
     c.strokeStyle = "rgba(80, 46, 18, 0.24)";
     c.beginPath(); c.moveTo(-8, 8); c.lineTo(12, 18); c.stroke();
+    }
   } else if (type === "zellige_bath") {
+    const zTex = getFloorTexture("zellige");
+    if (zTex) {
+      const sx = alt ? 64 : 10, sy = alt ? 64 : 10;
+      c.drawImage(zTex, sx, sy, 160, 120, -hw, 0, TILE_W, TILE_H);
+    } else {
     c.fillStyle = alt ? "#edf5f2" : "#8ac8bc";
     c.fillRect(-hw, 0, TILE_W, TILE_H);
     // Moroccan/Iznik geometric ceramic star & diamond tilework
@@ -125,6 +151,7 @@ function getTileStamp(type, variant) {
     c.beginPath();
     c.moveTo(0, hh - 2.6); c.lineTo(5, hh); c.lineTo(0, hh + 2.6); c.lineTo(-5, hh);
     c.closePath(); c.fill();
+    }
   } else if (type === "kitchen_tile") {
     const base = alt ? "#f0dfc8" : "#c77454";
     const grad = c.createLinearGradient(-hw, 0, hw, TILE_H);
@@ -258,6 +285,11 @@ function drawCastShadow(ctx, col, row, w, h, prayer, heightScale = 1) {
 
 // Sims-style cutaway interior walls with zellige band, framed geometric art, curtained windows & sunbeam shafts!
 function drawInteriorWalls(ctx, map, prayer) {
+  if (paintedWallsReady()) { drawPaintedInteriorWalls(ctx, map, prayer); return; }
+  drawInteriorWallsLegacy(ctx, map, prayer);
+}
+
+function drawInteriorWallsLegacy(ctx, map, prayer) {
   const cols = map.cols, rows = map.rows;
   const WALL_H = 62;
   const wallBase = map.wallColor || "#f3ebdd";
@@ -357,12 +389,13 @@ function drawInteriorWalls(ctx, map, prayer) {
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 11); ctx.moveTo(-11, 1); ctx.lineTo(11, 6); ctx.stroke();
     ctx.restore();
 
-    // Warm sunbeam shaft onto the floor at Dhuhr/Asr!
+    // Warm golden-hour sunbeam shaft + soft floating storybook light motes!
     if (prayer.shaftAlpha > 0.02) {
       ctx.save();
-      const sGrad = ctx.createLinearGradient(wp.x, wp.y - 24, wp.x - 42, wp.y + 52);
-      sGrad.addColorStop(0, "rgba(255, 244, 200, " + prayer.shaftAlpha + ")");
-      sGrad.addColorStop(1, "rgba(255, 244, 200, 0)");
+      const sGrad = ctx.createLinearGradient(wp.x, wp.y - 24, wp.x - 48, wp.y + 58);
+      sGrad.addColorStop(0, "rgba(255, 232, 168, " + Math.min(0.32, prayer.shaftAlpha * 1.45) + ")");
+      sGrad.addColorStop(0.55, "rgba(255, 224, 150, " + (prayer.shaftAlpha * 0.55) + ")");
+      sGrad.addColorStop(1, "rgba(255, 232, 175, 0)");
       ctx.fillStyle = sGrad;
       ctx.beginPath();
       ctx.moveTo(wp.x - 10, wp.y - 24); ctx.lineTo(wp.x + 10, wp.y - 19);
@@ -404,7 +437,9 @@ function drawInteriorWalls(ctx, map, prayer) {
 }
 
 // Draw every furniture, architectural building, and lived-in prop with high craft & consistent scale
+let activeRenderMap = null;
 function drawIsoObject(ctx, obj, time, prayer, selected, labelText) {
+  if (obj.wallLift && activeRenderMap && drawPaintedWallObject(ctx, obj, activeRenderMap)) return;
   const c = obj.col, r = obj.row, w = obj.w || 1, h = obj.h || 1;
   const center = isoToScreen(c + w * 0.5, r + h * 0.5);
   const baseCol = obj.color || "#1f6f58";
@@ -421,6 +456,93 @@ function drawIsoObject(ctx, obj, time, prayer, selected, labelText) {
     ctx.beginPath();
     ctx.moveTo(pN.x, pN.y); ctx.lineTo(pE.x, pE.y); ctx.lineTo(pS.x, pS.y); ctx.lineTo(pW.x, pW.y);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+
+  // ===== v7.2: 3D-RENDERED ISOMETRIC SPRITES (Blender Cycles PBR Atlases) =====
+  if (isSpritesReady() && !obj.type.startsWith("door_")) {
+    const dir = obj.dir || "se";
+    const isAltDir = (dir === "sw" || dir === "nw");
+    let spriteKey = obj.type;
+    let defaultHex = null;
+    if (obj.type === "bed") { spriteKey = (w > h || isAltDir) ? "bed_sw" : "bed_se"; defaultHex = "#1f6f58"; }
+    else if (obj.type === "nightstand") { spriteKey = isAltDir ? "nightstand_sw" : "nightstand_se"; }
+    else if (obj.type === "wardrobe") { spriteKey = isAltDir ? "wardrobe_sw" : "wardrobe_se"; }
+    else if (obj.type === "bookshelf") { spriteKey = isAltDir ? "bookshelf_sw" : "bookshelf_se"; }
+    else if (obj.type === "sofa") { spriteKey = (h > w || isAltDir) ? "sofa_sw" : "sofa_se"; defaultHex = "#28557c"; }
+    else if (obj.type === "shop_shelf") { spriteKey = (w > h || isAltDir) ? "shop_shelf_sw" : "shop_shelf_se"; }
+    else if (obj.type === "prayer_mat") { spriteKey = (w > h) ? "prayer_mat_se" : "prayer_mat_nw"; defaultHex = "#1f6f58"; }
+    else if (obj.type === "kilim_rug") { spriteKey = (w >= 2) ? "kilim_rug_big" : "kilim_rug_sm"; defaultHex = (w >= 2) ? "#b25d42" : "#6a8e79"; }
+    else if (obj.type === "bench") { spriteKey = (dir === "nw") ? "bench_nw" : "bench_se"; }
+    else if (obj.type === "floor_cushion") { defaultHex = "#6d3b57"; }
+    else if (obj.type === "iznik_vase") { defaultHex = "#28557c"; }
+
+    const lift = obj.hanging ? 96 : (obj.wallLift || 0);
+    let drawScale = obj.sprScale || 1;
+    let dxObj = 0, dyObj = 0;
+    const ent = getWorldSpriteEntry(spriteKey);
+    const flat = obj.type === "kilim_rug" || obj.type === "prayer_mat";
+    if (ent && !obj.type.startsWith("bldg_") && !obj.hanging && activeRenderMap) {
+      const m = ent.m;
+      const footW = (w + h) * TILE_W * 0.5;
+      // Keep painted cutouts inside their logical tile footprints.
+      if (flat) {
+        drawScale = Math.min(1.35, (footW * 0.86) / m.dw);
+      } else if (activeRenderMap.indoor) {
+        const maxW = obj.type === "shop_shelf" ? footW - 14 : footW + 12;
+        if (m.dw * drawScale > maxW) drawScale = maxW / m.dw;
+      }
+      if (activeRenderMap.indoor || flat) {
+        dxObj = m.ax * drawScale - m.dw * drawScale * 0.5;
+        if (flat) {
+          dyObj = m.ay * drawScale - m.dh * drawScale * 0.5;
+        } else {
+          // Bottom of the sprite meets the front corner of its footprint.
+          const front = (w + h) * TILE_H * 0.25;
+          dyObj = m.ay * drawScale - m.dh * drawScale + front - 2;
+        }
+      }
+    }
+    // Mirror single-orientation furniture placed against the left-hand wall.
+    const flip = !!obj.flip;
+    if (flip) {
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.scale(-1, 1);
+      ctx.translate(-center.x, -center.y);
+    }
+    const drawn = drawWorldSprite(ctx, spriteKey, center.x + dxObj, center.y + dyObj - lift, {
+      tintHex: obj.recolorable ? obj.color : null,
+      defaultHex,
+      scale: drawScale
+    });
+    if (flip) ctx.restore();
+    if (drawn) {
+      // Warm evening/night lantern glow halo
+      if ((obj.type === "floor_lantern" || obj.type === "street_lamp") && lanternGlow > 0.22) {
+        const gy = obj.type === "street_lamp" ? center.y - 84 : center.y - 26;
+        const grad = ctx.createRadialGradient(center.x, gy, 3, center.x, gy, obj.type === "street_lamp" ? 44 : 34);
+        grad.addColorStop(0, "rgba(255, 224, 138, " + (lanternGlow * 0.42).toFixed(2) + ")");
+        grad.addColorStop(1, "rgba(255, 210, 110, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(center.x, gy, obj.type === "street_lamp" ? 44 : 34, 0, Math.PI * 2); ctx.fill();
+      }
+      // Outdoor building floating nameplate pill
+      if (labelText && obj.type.startsWith("bldg_")) {
+        const signY = obj.type === "bldg_mosque" ? center.y - 178 : center.y - 148;
+        ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        const tw = ctx.measureText(labelText).width + 18;
+        ctx.fillStyle = "rgba(13, 35, 30, 0.86)";
+        ctx.strokeStyle = "rgba(217, 180, 98, 0.72)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(center.x - tw * 0.5, signY - 12, tw, 22, 11); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f7e3b0";
+        ctx.fillText(labelText, center.x, signY + 3);
+      }
+      ctx.restore();
+      return;
+    }
   }
 
   switch (obj.type) {
@@ -961,6 +1083,26 @@ export class IsoRenderer {
     this.camY = 0;
     this.zoom = 0.92;
     this.userZoom = null;
+    this.panOffsetX = 0;
+    this.panOffsetY = 0;
+  }
+
+  getMapBounds(map) {
+    if (map._viewBounds) return map._viewBounds;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let r = 0; r < map.rows; r++) for (let c = 0; c < map.cols; c++) {
+      const t = map.tiles[r][c];
+      if (!t || t === "void") continue;
+      for (const [dc, dr] of [[0,0],[1,0],[0,1],[1,1]]) {
+        const p = isoToScreen(c + dc, r + dr);
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+    }
+    map._viewBounds = { minX: minX - 24, maxX: maxX + 24, minY: minY - (map.indoor ? 102 : 160), maxY: maxY + 26 };
+    return map._viewBounds;
   }
 
   resize(width, height) {
@@ -973,13 +1115,20 @@ export class IsoRenderer {
   }
 
   autoFitZoom(map) {
-    if (this.userZoom !== null) { this.zoom = this.userZoom; return; }
+    if (this.userZoom !== null) {
+      this.zoom = Math.min(1.65, Math.max(0.42, this.userZoom));
+      return;
+    }
     if (map.indoor) {
-      // Fit full interior diorama width cleanly inside 390px portrait screen with zero corner clipping!
-      const isoSpanW = (map.cols - 1.8) * TILE_W;
-      this.zoom = Math.min(0.96, Math.max(0.64, (this.width - 12) / isoSpanW));
+      // Fit the entire Sims cutaway house cleanly into the 390x844 portrait viewport!
+      const b = this.getMapBounds(map);
+      const spanW = Math.max(1, b.maxX - b.minX);
+      const spanH = Math.max(1, b.maxY - b.minY);
+      const fitW = (this.width + 26) / spanW;
+      const fitH = (this.height - 210) / spanH;
+      this.zoom = Math.min(0.88, Math.max(0.48, Math.min(fitW, fitH)));
     } else {
-      this.zoom = 0.96;
+      this.zoom = Math.min(1.02, Math.max(0.82, this.width / 410));
     }
   }
 
@@ -1008,11 +1157,24 @@ export class IsoRenderer {
 
     this.autoFitZoom(map);
 
-    // Camera target: centered neatly on room for compact interiors so zero corners clip; follows player outdoors!
-    const targetP = map.indoor
-      ? isoToScreen((map.cols + 1) * 0.5, (map.rows + 1) * 0.5)
-      : isoToScreen(state.player.col, state.player.row);
-    const camOffY = map.indoor ? -18 : -24;
+    // Camera target: shows whole house nicely at default zoom, smoothly follows player & supports drag-pan
+    const playerP = isoToScreen(state.player.col, state.player.row);
+    const b = this.getMapBounds(map);
+    const centerX = (b.minX + b.maxX) * 0.5;
+    const centerY = (b.minY + b.maxY) * 0.5;
+    let targetP;
+    let camOffY = map.indoor ? 0 : -24;
+    if (map.indoor) {
+      const halfW = this.width / this.zoom * 0.5;
+      const halfH = this.height / this.zoom * 0.5;
+      const fitsW = (b.maxX - b.minX) <= halfW * 2.08;
+      const fitsH = (b.maxY - b.minY) <= halfH * 1.85;
+      let baseX = fitsW ? centerX : Math.max(b.minX + halfW - 30, Math.min(b.maxX - halfW + 30, playerP.x));
+      let baseY = fitsH ? centerY : Math.max(b.minY + halfH - 50, Math.min(b.maxY - halfH + 50, playerP.y - 24));
+      targetP = { x: baseX + this.panOffsetX, y: baseY + this.panOffsetY };
+    } else {
+      targetP = { x: playerP.x + this.panOffsetX, y: playerP.y + this.panOffsetY };
+    }
 
     if (!this._camInit) {
       this.camX = targetP.x;
@@ -1023,11 +1185,14 @@ export class IsoRenderer {
       this.camY += (targetP.y + camOffY - this.camY) * 0.14;
     }
 
+    activeRenderMap = map;
+    if (this._qaCam) { this.camX = this._qaCam.x; this.camY = this._qaCam.y; }
+
     // 1. Background sky / studio gradient
     const bg = ctx.createLinearGradient(0, 0, 0, this.height);
     if (map.indoor) {
-      bg.addColorStop(0, "#142c28");
-      bg.addColorStop(1, "#0a1614");
+      bg.addColorStop(0, "#34423c");
+      bg.addColorStop(1, "#222d28");
     } else {
       bg.addColorStop(0, prayer.skyTop);
       bg.addColorStop(1, prayer.skyBot);
@@ -1046,7 +1211,10 @@ export class IsoRenderer {
         const type = map.tiles[r][c];
         if (type === "void") continue;
         const p = isoToScreen(c, r);
-        const stamp = getTileStamp(type, (c + r) & 1);
+        const vx = (p.x - this.camX) * this.zoom + this.width * 0.5;
+        const vy = (p.y - this.camY) * this.zoom + this.height * 0.5;
+        if (vx < -100 || vx > this.width + 100 || vy < -100 || vy > this.height + 100) continue;
+        const stamp = getPaintedFloorStamp(type, c, r) || getTileStamp(type, (c + r) & 1);
         ctx.drawImage(stamp, p.x - TILE_W * 0.5 - 2, p.y - 2, TILE_W + 4, TILE_H + 4);
       }
     }
@@ -1086,7 +1254,18 @@ export class IsoRenderer {
     const drawables = [];
     for (const obj of map.objects) {
       if (obj.walkable) continue;
-      drawables.push({ kind: "obj", depth: (obj.col + (obj.w || 1)) + (obj.row + (obj.h || 1)) - 0.15, obj });
+      drawables.push({ kind: "obj", depth: obj.hanging ? 999 : (obj.col + (obj.w || 1)) + (obj.row + (obj.h || 1)) - 0.15, obj });
+    }
+    if (map.indoor && map.dividers && paintedWallsReady()) {
+      for (const d of map.dividers) {
+        for (let t = d.from; t < d.to; t++) {
+          const isArch = Array.isArray(d.arches) && d.arches.includes(t);
+          const sconce = Array.isArray(d.sconces) && d.sconces.includes(t);
+          const seg = { ...d, from: t, to: t + 1, isArch, sconce, noStartPost: t !== d.from, noEndPost: t !== d.to - 1 };
+          const depth = d.at + t + 0.92;
+          drawables.push({ kind: "divider", depth, seg });
+        }
+      }
     }
     for (const cr of critters) {
       drawables.push({ kind: "critter", depth: cr.col + cr.row + 0.05, cr });
@@ -1101,7 +1280,9 @@ export class IsoRenderer {
     const moodColor = avgNeed >= 60 ? "#35d483" : (avgNeed >= 35 ? "#f2b84b" : "#eb6b56");
 
     for (const item of drawables) {
-      if (item.kind === "obj") {
+      if (item.kind === "divider") {
+        drawPaintedDivider(ctx, map, item.seg);
+      } else if (item.kind === "obj") {
         const lbl = item.obj.labelKey ? tFn(item.obj.labelKey) : null;
         drawIsoObject(ctx, item.obj, time, prayer, state.selectedDecorUid === item.obj.uid, lbl);
       } else if (item.kind === "critter") {
@@ -1113,7 +1294,7 @@ export class IsoRenderer {
         drawIsoCharacter(ctx, {
           x: p.x, y: p.y, scale: 1.0,
           gender: item.npc.gender, age: item.npc.age, beard: item.npc.beard,
-          toneId: item.npc.tone, outfit: item.npc.outfit,
+          toneId: item.npc.tone, outfit: item.npc.outfit, face: item.npc.face || null,
           dir: item.npc.dir || "se", pose: item.npc.pose || "idle",
           walkPhase: item.npc.walkPhase || 0, showPlumbob: false,
           shadowX: prayer.shadowX, shadowY: prayer.shadowY, shadowAlpha: prayer.shadowAlpha,
@@ -1138,7 +1319,7 @@ export class IsoRenderer {
         const p = isoToScreen(state.player.col, state.player.row);
         drawIsoCharacter(ctx, {
           x: p.x, y: p.y, scale: 1.02,
-          gender: state.gender, toneId: state.tone, outfit: state.outfit,
+          gender: state.gender, toneId: state.tone, outfit: state.outfit, face: state.face || null,
           dir: state.player.dir, pose: state.player.pose, walkPhase: state.player.walkPhase,
           showPlumbob: true, moodColor,
           shadowX: prayer.shadowX, shadowY: prayer.shadowY, shadowAlpha: prayer.shadowAlpha,
@@ -1147,6 +1328,7 @@ export class IsoRenderer {
       }
     }
 
+    // Gentle warm daylight wash over indoor floors remains subtle at night.
     // 8. Action Particles
     for (const pt of state.particles) {
       const pp = isoToScreen(pt.col, pt.row);
@@ -1161,9 +1343,20 @@ export class IsoRenderer {
     // 9. Prayer-time atmospheric tint + subtle cinematic vignette
     if (prayer.ambient) { ctx.fillStyle = prayer.ambient; ctx.fillRect(0, 0, this.width, this.height); }
     if (prayer.warm) { ctx.fillStyle = prayer.warm; ctx.fillRect(0, 0, this.width, this.height); }
+    if (map.indoor && prayer.lantern < 0.6) {
+      const day = ctx.createLinearGradient(0, 0, this.width * 0.35, this.height);
+      day.addColorStop(0, "rgba(255,250,236,0.06)");
+      day.addColorStop(0.55, "rgba(255,248,230,0.03)");
+      day.addColorStop(1, "rgba(255,244,215,0.02)");
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = day;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
     const vig = ctx.createRadialGradient(this.width * 0.5, this.height * 0.5, this.width * 0.35, this.width * 0.5, this.height * 0.5, this.height * 0.72);
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(6, 16, 14, 0.34)");
+    vig.addColorStop(1, map.indoor ? "rgba(6, 16, 14, 0.16)" : "rgba(6, 16, 14, 0.30)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, this.width, this.height);
 
