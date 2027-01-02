@@ -43,9 +43,9 @@ function createFreshState(lang = "ko", name = "아미나", gender = "female", to
     shoesPlaced: false,
     needs: { energy: 86, hunger: 80, hygiene: 84, social: 74, fun: 78, deen: 82 },
     currentMap: "home",
-    player: { col: 7.5, row: 8.2, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
+    player: { col: 7.5, row: 9.2, dir: "se", pose: "idle", walkPhase: 0, poseTimer: 0 },
     homeObjects: createDefaultHomeObjects(),
-    layoutVersion: 94,
+    layoutVersion: 96,
     inventory: [],        // [{ id, qty }]
     unlockedShop: [],     // shop item ids unlocked (wardrobe/tasbih)
     friendships: {},      // npcId -> 0..100
@@ -99,7 +99,7 @@ function loadState() {
     state = { ...createFreshState(parsed.lang || "ko", parsed.name || "아미나", parsed.gender || "female", parsed.tone || "olive"), ...parsed };
     if (!Array.isArray(state.homeObjects) || state.homeObjects.length < 5) {
       state.homeObjects = createDefaultHomeObjects();
-    } else if (parsed.layoutVersion !== 90) {
+    } else if (parsed.layoutVersion !== 96) {
       // Adapt existing saves to the new floor plan, keeping colors and purchased decorations.
       const old = state.homeObjects;
       const fresh = createDefaultHomeObjects();
@@ -133,8 +133,8 @@ function loadState() {
         if (!placed) addInventoryItem(prev.fromShopId, 1);
       }
     }
-    if (parsed.layoutVersion !== 90) {
-      state.layoutVersion = 90;
+    if (parsed.layoutVersion !== 96) {
+      state.layoutVersion = 96;
       const testMaps = buildMaps(state.homeObjects);
       const cm = testMaps[state.currentMap] || testMaps.home;
       if (cm.indoor) {

@@ -175,7 +175,7 @@ function createCharacterInstance(gender) {
         const root = gltf.scene;
         const mats = {};
         const parts = {};
-        const NO_FACE_SHADOW_CAST = new Set(["HijabHead", "HijabShawl", "MaleKufi", "HairMale", "BrowL", "BrowR", "LashL", "LashR", "EyeL", "EyeR"]);
+        const NO_FACE_SHADOW_CAST = new Set(["HijabHead", "HijabShawl", "HijabWrapUpper", "MaleKufi", "HairMale", "BrowL", "BrowR", "LashL", "LashR", "EyeL", "EyeR"]);
         const NO_SHADOW_RECV = new Set(["HeadMesh", "EyeL", "EyeR", "HandL", "HandR", "Face", "Face.baked"]);
         root.traverse(n => {
           if (n.isMesh) {
@@ -349,8 +349,8 @@ export class IsoRenderer {
     this.userZoom = null;
     this.panOffsetX = 0;
     this.panOffsetY = 0;
-    this.yaw = 0.56;                    // ~38-degree Sims architectural portrait angle (matches concept!)
-    this.targetYaw = 0.56;
+    this.yaw = 0.48;                    // ~38-degree Sims architectural portrait angle (matches concept!)
+    this.targetYaw = 0.48;
     this._camInit = false;
     this._qaCam = null;
 
@@ -1062,7 +1062,7 @@ export class IsoRenderer {
     this.zoom = this.userZoom !== null ? Math.min(5.50, Math.max(0.50, this.userZoom)) : baseZoom;
 
     // Default indoor distance fills the 390x844 phone portrait screen richly like the Sims concept!
-    const indoorPortraitDist = map.id === "home" ? 24.4 : (map.id === "mosque" ? 25.2 : (map.id === "cafe" ? 22.8 : 22.0));
+    const indoorPortraitDist = map.id === "home" ? 27.6 : (map.id === "mosque" ? 25.2 : (map.id === "cafe" ? 22.8 : 22.0));
     const baseDist = map.indoor
       ? (this.width < 500 ? indoorPortraitDist : 19.5)
       : (this.width < 500 ? 29.5 : 25.0);
@@ -1070,10 +1070,10 @@ export class IsoRenderer {
 
     const panScale = 0.024;
     let tx = map.indoor
-      ? (map.id === "home" ? (state.player.col * 0.18 + (b.cx - 0.75) * 0.82) : (state.player.col * 0.22 + b.cx * 0.78))
+      ? (map.id === "home" ? (state.player.col * 0.12 + (b.cx - 0.25) * 0.88) : (state.player.col * 0.22 + b.cx * 0.78))
       : state.player.col;
     let tz = map.indoor
-      ? (map.id === "home" ? (state.player.row * 0.18 + (b.cz - 0.25) * 0.82) : (state.player.row * 0.22 + b.cz * 0.78))
+      ? (map.id === "home" ? (state.player.row * 0.12 + (b.cz - 0.35) * 0.88) : (state.player.row * 0.22 + b.cz * 0.78))
       : (state.player.row - 1.8);
     if (this._qaCam) { tx = this._qaCam.col; tz = this._qaCam.row; }
     else {
